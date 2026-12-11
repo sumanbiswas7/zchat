@@ -70,7 +70,7 @@ export function DocCard({ doc, isActive, onActiveChange }: DocCardProps) {
       ))}
       <article className="relative flex aspect-[3/4] w-40 flex-col gap-3 rounded-lg border border-border bg-background p-3 shadow-floating">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-medium tracking-wider text-subtle-foreground uppercase">{doc.kind}</span>
+          <span className="text-[10px] font-medium tracking-wider text-subtle-foreground uppercase">{doc.dateLabel}</span>
           <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-foreground">PDF</span>
         </div>
         <h3 className="text-[13px] leading-snug font-semibold text-foreground">{doc.title}</h3>

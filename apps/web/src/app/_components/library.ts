@@ -19,10 +19,12 @@ export type DocPlacement = {
   links: string[];
 };
 
-/** An uploaded document. */
+/** An uploaded document, placed on screen. */
 export type LibraryDoc = DocPlacement & {
   title: string;
   pages: number;
+  /** Upload date, ready to show, e.g. "11 Dec". */
+  dateLabel: string;
 };
 
 /** A topic shared across docs, shown as a small tag linked to those docs. */

@@ -4,16 +4,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js",
-    "check-types": "tsc --noEmit"
+    "start": "node --env-file-if-exists=../../.env dist/index.js",
+    "check-types": "tsc --noEmit",
+    "db:setup": "tsx --env-file-if-exists=../../.env src/scripts/setup-db.ts"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "express": "^5.3.0",
+    "mongodb": "^7.10.0",
+    "multer": "^2.5.0",
+    "unpdf": "^3.0.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.20.8",
     "@zchat/typescript-config": "workspace:*",
     "tsx": "^4.23.15",

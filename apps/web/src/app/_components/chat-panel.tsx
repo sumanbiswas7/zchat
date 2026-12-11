@@ -16,9 +16,12 @@ type Message = {
 
 type ChatPanelProps = {
   docCount: number;
+  /** Opens the file picker. */
+  onUpload: () => void;
+  isUploading: boolean;
 };
 
-export function ChatPanel({ docCount }: ChatPanelProps) {
+export function ChatPanel({ docCount, onUpload, isUploading }: ChatPanelProps) {
   const hasDocs = docCount > 0;
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -66,8 +69,7 @@ export function ChatPanel({ docCount }: ChatPanelProps) {
               pages it came from.
             </p>
           </div>
-          {/* Not wired up yet. */}
-          <Button size="lg">
+          <Button size="lg" onClick={onUpload} disabled={isUploading}>
             <PlusIcon />
             Upload PDFs
           </Button>
@@ -127,8 +129,7 @@ export function ChatPanel({ docCount }: ChatPanelProps) {
           className="field-sizing-content max-h-40 min-h-10 w-full resize-none bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-subtle-foreground focus:outline-none disabled:cursor-not-allowed"
         />
         <div className="flex items-center justify-between">
-          {/* Not wired up yet. */}
-          <Button variant="ghost" size="icon" aria-label="Attach a PDF">
+          <Button variant="ghost" size="icon" aria-label="Upload PDFs" onClick={onUpload} disabled={isUploading}>
             <PaperclipIcon />
           </Button>
           <Button type="submit" size="icon" aria-label="Send" disabled={!input.trim()}>

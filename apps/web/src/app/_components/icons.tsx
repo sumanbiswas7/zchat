@@ -42,3 +42,11 @@ export function FileIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+export function SpinnerIcon({ className }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M21 12a9 9 0 1 1-6.2-8.56" />
+    </svg>
+  );
+}
