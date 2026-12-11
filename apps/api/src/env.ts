@@ -12,3 +12,6 @@ export function requireEnv(name: string): string {
 }
 
 export const port = Number(process.env.PORT ?? 4000);
+
+/** The web app's address. Sign-in emails link here; its /api proxy forwards API calls to this server. */
+export const webUrl = process.env.WEB_URL?.trim() || "http://localhost:3000";

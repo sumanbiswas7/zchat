@@ -4,7 +4,8 @@ import { documentsCollection } from "../lib/mongo.js";
 import { searchChunks } from "../lib/search.js";
 import { describeError } from "../errors.js";
 import type { ChatEvent, ChatMatch, ChatReply, ChatSource } from "../types.js";
-import { HttpError } from "./documents.js";
+import { requireUserId } from "../lib/auth.js";
+import { HttpError } from "../http-error.js";
 
 export const chatRouter = Router();
 
@@ -66,7 +67,11 @@ function readChatRequest(body: unknown): ChatRequest {
  * 3. Hand them to the model as numbered excerpts; it may only answer from them.
  * 4. Return the answer with the pages it cites, or "not found".
  */
-async function replyTo(request: ChatRequest, report: (event: ChatEvent) => void): Promise<ChatReply> {
+async function replyTo(
+  request: ChatRequest,
+  userId: string,
+  report: (event: ChatEvent) => void,
+): Promise<ChatReply> {
   const { question: message, documentIds, history } = request;
 
   // Streams reply text to the user as it's written: each call sends only what's new.
@@ -79,7 +84,7 @@ async function replyTo(request: ChatRequest, report: (event: ChatEvent) => void)
 
   // 1. Does it need the documents? The model sees the titles, so "what files do I have?" works too.
   const library = await documentsCollection
-    .find({ status: "ready" }, { projection: { title: 1 } })
+    .find({ userId, status: "ready" }, { projection: { title: 1 } })
     .sort({ createdAt: -1 })
     .limit(MAX_TITLES_FOR_TRIAGE)
     .toArray();
@@ -96,12 +101,12 @@ async function replyTo(request: ChatRequest, report: (event: ChatEvent) => void)
   // 2. Search with the standalone version of the question (follow-ups like "and for managers?" spelled out).
   const question = triage.searchQuery;
   report({ type: "searching", query: question });
-  const chunks = await searchChunks(question, documentIds);
+  const chunks = await searchChunks(question, userId, documentIds);
 
   // Titles for the documents those chunks belong to. Only "ready" documents count.
   const chunkDocumentIds = [...new Set(chunks.map((chunk) => chunk.documentId))];
   const documents = await documentsCollection
-    .find({ _id: { $in: chunkDocumentIds }, status: "ready" }, { projection: { title: 1 } })
+    .find({ _id: { $in: chunkDocumentIds }, userId, status: "ready" }, { projection: { title: 1 } })
     .toArray();
   const titles = new Map(documents.map((doc) => [doc._id, doc.title]));
 
@@ -197,7 +202,8 @@ function groupByDocument(excerpts: SourceExcerpt[]): ChatMatch[] {
 // The response is a stream of ChatEvent objects, one JSON object per line, so the page can show
 // each step as it happens. It always ends with a "reply" or an "error" event.
 chatRouter.post("/", async (req, res) => {
-  // A bad request is still a plain 400, before anything is streamed.
+  // Not signed in or a bad request: still a plain 401/400, before anything is streamed.
+  const userId = await requireUserId(req);
   const request = readChatRequest(req.body);
 
   res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
@@ -206,7 +212,7 @@ chatRouter.post("/", async (req, res) => {
   const send = (event: ChatEvent) => res.write(`${JSON.stringify(event)}\n`);
 
   try {
-    const reply = await replyTo(request, send);
+    const reply = await replyTo(request, userId, send);
     send({ type: "reply", reply });
   } catch (error) {
     // The status is already sent, so errors from here on travel as an event.

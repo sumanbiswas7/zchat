@@ -1,7 +1,7 @@
 import multer from "multer";
 import { AnswerRateLimitError } from "./lib/answer.js";
 import { EmbeddingRateLimitError } from "./lib/embeddings.js";
-import { HttpError } from "./routes/documents.js";
+import { HttpError } from "./http-error.js";
 
 /**
  * Turns any error into an HTTP status and a message that is safe to show the user.

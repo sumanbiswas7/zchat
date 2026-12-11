@@ -1,5 +1,5 @@
-// Talking to the Express API.
-// Server components call it directly (API_URL); the browser goes through Next's /api proxy.
+// Talking to the Express API from the browser, through Next's /api proxy (which carries the session cookie).
+// Server components use server-api.ts instead.
 
 /** An uploaded PDF. Mirrors DocumentSummary in apps/api/src/types.ts. */
 export type DocumentSummary = {
@@ -12,23 +12,61 @@ export type DocumentSummary = {
   uploadedAt: string;
 };
 
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
-
-/** Reads the `{ error }` message the API sends with failed requests. */
-async function readError(response: Response, fallback: string): Promise<string> {
+/**
+ * Reads the message the API sends with failed requests:
+ * `{ error }` from our routes, `{ message }` from the sign-in routes (Better Auth).
+ */
+export async function readError(response: Response, fallback: string): Promise<string> {
   const body: unknown = await response.json().catch(() => null);
-  if (typeof body === "object" && body !== null && "error" in body && typeof body.error === "string") {
-    return body.error;
-  }
+  if (typeof body !== "object" || body === null) return fallback;
+  if ("error" in body && typeof body.error === "string") return body.error;
+  if ("message" in body && typeof body.message === "string") return body.message;
   return fallback;
 }
 
-/** Server only: every uploaded document, newest first. */
-export async function getDocuments(): Promise<DocumentSummary[]> {
-  const response = await fetch(`${API_URL}/api/documents`, { cache: "no-store" });
-  if (!response.ok) throw new Error(await readError(response, "Couldn't load your documents."));
-  const data: { documents: DocumentSummary[] } = await response.json();
-  return data.documents;
+/**
+ * Browser only: emails a 4-digit sign-in code. The email also has a button that opens
+ * /sign-in?email=…&code=… , which signs in on whatever device it's opened on.
+ */
+export async function sendSignInCode(email: string): Promise<void> {
+  const response = await fetch("/api/auth/email-otp/send-verification-otp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, type: "sign-in" }),
+  });
+  if (!response.ok) throw new Error(await readError(response, "Couldn't send the sign-in code. Try again."));
+}
+
+/** The sign-in API's error codes, in words people can act on. */
+const SIGN_IN_ERRORS: Record<string, string> = {
+  INVALID_OTP: "That code isn't right. Check the email and try again.",
+  OTP_EXPIRED: "That code has expired. Ask for a new one.",
+  TOO_MANY_ATTEMPTS: "Too many wrong codes. Ask for a new one.",
+};
+
+/** Browser only: signs in with the emailed code (a new account is made on first sign-in). Sets the session cookie. */
+export async function signInWithCode(email: string, code: string): Promise<void> {
+  const response = await fetch("/api/auth/sign-in/email-otp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, otp: code }),
+  });
+  if (response.ok) return;
+  const body: unknown = await response.json().catch(() => null);
+  const errorCode = typeof body === "object" && body !== null && "code" in body ? body.code : null;
+  throw new Error(
+    (typeof errorCode === "string" && SIGN_IN_ERRORS[errorCode]) || "Couldn't sign in with that code. Try again.",
+  );
+}
+
+/** Browser only: ends the session. */
+export async function signOut(): Promise<void> {
+  const response = await fetch("/api/auth/sign-out", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  if (!response.ok) throw new Error(await readError(response, "Couldn't sign out. Try again."));
 }
 
 /** Browser link to a document's original PDF (opens in the browser's PDF viewer). */

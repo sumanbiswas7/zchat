@@ -16,9 +16,9 @@ const CANDIDATE_COUNT = 160;
 
 /**
  * Finds the chunks closest in meaning to a question.
- * With `documentIds`, only those documents are searched; otherwise all of them.
+ * Only the user's own chunks are searched. With `documentIds`, only those of their documents; otherwise all of them.
  */
-export async function searchChunks(question: string, documentIds: string[]): Promise<FoundChunk[]> {
+export async function searchChunks(question: string, userId: string, documentIds: string[]): Promise<FoundChunk[]> {
   const [queryVector] = await embed([question], "query");
   if (!queryVector) throw new Error("Voyage returned no embedding for the question.");
 
@@ -31,7 +31,7 @@ export async function searchChunks(question: string, documentIds: string[]): Pro
           queryVector,
           numCandidates: CANDIDATE_COUNT,
           limit: RESULT_COUNT,
-          ...(documentIds.length > 0 && { filter: { documentId: { $in: documentIds } } }),
+          filter: documentIds.length > 0 ? { userId, documentId: { $in: documentIds } } : { userId },
         },
       },
       {

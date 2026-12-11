@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, cn } from "@zchat/ui";
-import { uploadDocument, type DocumentSummary } from "./api";
+import { signOut, uploadDocument, type DocumentSummary } from "./api";
 import { ChatPanel } from "./chat-panel";
 import { DocLibrary } from "./doc-library";
 import { FileManager } from "./file-manager";
@@ -21,11 +21,18 @@ type ChatScreenProps = {
   docs: LibraryDoc[];
   /** Every uploaded document, including ones not drawn. */
   documents: DocumentSummary[];
+  /** The signed-in user's email. */
+  userEmail: string;
   /** Set when the documents couldn't be loaded. */
   loadError?: string;
 };
 
-export function ChatScreen({ docs, documents, loadError }: ChatScreenProps) {
+/** "suman.biswas@gmail.com" → "suman.biswas": short enough for the top bar. */
+function shortName(email: string): string {
+  return email.split("@")[0] || email;
+}
+
+export function ChatScreen({ docs, documents, userEmail, loadError }: ChatScreenProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [upload, setUpload] = useState<UploadState>(
@@ -33,6 +40,15 @@ export function ChatScreen({ docs, documents, loadError }: ChatScreenProps) {
   );
   const [isFileManagerOpen, setFileManagerOpen] = useState(false);
   const isUploading = upload.status === "uploading";
+
+  async function handleSignOut() {
+    try {
+      await signOut();
+      router.push("/sign-in");
+    } catch (error) {
+      setUpload({ status: "error", message: error instanceof Error ? error.message : "Couldn't sign out." });
+    }
+  }
 
   function openFilePicker() {
     fileInputRef.current?.click();
@@ -90,6 +106,22 @@ export function ChatScreen({ docs, documents, loadError }: ChatScreenProps) {
           <Button variant="ghost" size="sm" onClick={openFilePicker} disabled={isUploading}>
             {isUploading ? <SpinnerIcon className="animate-spin" /> : <PlusIcon />}
             {isUploading ? "Uploading" : "Upload"}
+          </Button>
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
+          <span className="flex items-center gap-1.5 px-1" title={`Signed in as ${userEmail}`}>
+            <span
+              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground uppercase"
+              aria-hidden="true"
+            >
+              {userEmail.charAt(0)}
+            </span>
+            <span className="max-w-24 truncate text-xs text-muted-foreground">
+              <span className="sr-only">Signed in as </span>
+              {shortName(userEmail)}
+            </span>
+          </span>
+          <Button variant="ghost" size="sm" onClick={() => void handleSignOut()}>
+            Sign out
           </Button>
         </header>
 

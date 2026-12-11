@@ -4,8 +4,8 @@ import { requireEnv } from "../env.js";
 // One client for the whole process. It connects on first use and reuses connections
 // (also across warm Lambda invocations later).
 // MONGODB_URI includes the username and password.
-const client = new MongoClient(requireEnv("MONGODB_URI"));
-const db = client.db(process.env.MONGODB_DATABASE ?? "zchat");
+export const client = new MongoClient(requireEnv("MONGODB_URI"));
+export const db = client.db(process.env.MONGODB_DATABASE ?? "zchat");
 
 export type DocumentStatus = "processing" | "ready";
 
@@ -13,6 +13,8 @@ export type DocumentStatus = "processing" | "ready";
 export type DocumentRecord = {
   /** Also used in the S3 key and in each chunk's `documentId`. */
   _id: string;
+  /** The user who uploaded it. Only they can see, search or change it. */
+  userId: string;
   title: string;
   fileName: string;
   /** Where the original PDF is in S3. */
@@ -27,6 +29,8 @@ export type DocumentRecord = {
 /** One per chunk of text, with its embedding. */
 export type ChunkRecord = {
   documentId: string;
+  /** Copied from the document, so the vector search can be limited to one user's chunks. */
+  userId: string;
   page: number;
   chunkIndex: number;
   content: string;

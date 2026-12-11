@@ -1,10 +1,17 @@
 import express, { type ErrorRequestHandler } from "express";
+import { toNodeHandler } from "better-auth/node";
 import { port } from "./env.js";
 import { describeError } from "./errors.js";
+import { auth } from "./lib/auth.js";
 import { chatRouter } from "./routes/chat.js";
 import { documentsRouter } from "./routes/documents.js";
 
 const app = express();
+
+// Sign-in, sign-out and sessions (Better Auth). It reads the request body itself,
+// so it comes before express.json().
+app.all("/api/auth/*splat", toNodeHandler(auth));
+
 app.use(express.json());
 
 // The web app proxies /api/* to this server.

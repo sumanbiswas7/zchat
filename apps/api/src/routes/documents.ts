@@ -5,7 +5,9 @@ import { chunkPages } from "../lib/chunk.js";
 import { embed } from "../lib/embeddings.js";
 import { readPdfPages } from "../lib/pdf.js";
 import { deletePdf, readPdf, savePdf } from "../lib/storage.js";
+import { requireSignIn, requireUserId } from "../lib/auth.js";
 import { chunksCollection, documentsCollection, type ChunkRecord, type DocumentRecord } from "../lib/mongo.js";
+import { HttpError } from "../http-error.js";
 import type { DocumentSummary } from "../types.js";
 
 export const documentsRouter = Router();
@@ -18,16 +20,6 @@ const upload = multer({
   limits: { fileSize: MAX_FILE_SIZE },
 });
 
-/** An error with an HTTP status and a message that is safe to show the user. */
-export class HttpError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
 /** "Q3_report-final.pdf" → "Q3 report final" */
 function titleFromFileName(fileName: string): string {
   return fileName
@@ -36,9 +28,12 @@ function titleFromFileName(fileName: string): string {
     .trim();
 }
 
-// GET /api/documents: every searchable document, newest first.
-documentsRouter.get("/", async (_req, res) => {
-  const records = await documentsCollection.find({ status: "ready" }).sort({ createdAt: -1 }).toArray();
+// Every route here works on the signed-in user's own documents only.
+
+// GET /api/documents: the user's searchable documents, newest first.
+documentsRouter.get("/", async (req, res) => {
+  const userId = await requireUserId(req);
+  const records = await documentsCollection.find({ userId, status: "ready" }).sort({ createdAt: -1 }).toArray();
 
   const documents: DocumentSummary[] = records.map(toSummary);
   res.json({ documents });
@@ -51,9 +46,9 @@ function requirePdf(file: Express.Multer.File | undefined): Express.Multer.File 
   return file;
 }
 
-/** Finds a document by id, or answers 404. */
-async function requireDocument(id: string): Promise<DocumentRecord> {
-  const record = await documentsCollection.findOne({ _id: id, status: "ready" });
+/** Finds one of the user's documents by id, or answers 404 (also for someone else's document). */
+async function requireDocument(id: string, userId: string): Promise<DocumentRecord> {
+  const record = await documentsCollection.findOne({ _id: id, userId, status: "ready" });
   if (!record) throw new HttpError(404, "That document doesn't exist (it may have been deleted).");
   return record;
 }
@@ -73,7 +68,11 @@ function toSummary(record: DocumentRecord): DocumentSummary {
  * Reads a PDF's text, splits it into chunks and embeds every chunk.
  * Stores nothing, so a failure here (no text, embedding error) leaves nothing behind.
  */
-async function readAndEmbed(documentId: string, file: Buffer): Promise<{ pageCount: number; chunks: ChunkRecord[] }> {
+async function readAndEmbed(
+  documentId: string,
+  userId: string,
+  file: Buffer,
+): Promise<{ pageCount: number; chunks: ChunkRecord[] }> {
   const pages = await readPdfPages(file);
   const chunks = chunkPages(pages);
   if (chunks.length === 0) {
@@ -88,25 +87,27 @@ async function readAndEmbed(documentId: string, file: Buffer): Promise<{ pageCou
   const records: ChunkRecord[] = chunks.map((chunk, index) => {
     const embedding = embeddings[index];
     if (!embedding) throw new Error(`Missing embedding for chunk ${index}.`);
-    return { documentId, page: chunk.page, chunkIndex: index, content: chunk.text, embedding };
+    return { documentId, userId, page: chunk.page, chunkIndex: index, content: chunk.text, embedding };
   });
   return { pageCount: pages.length, chunks: records };
 }
 
 // POST /api/documents: upload one PDF (form field "file").
 // Extracts its text, embeds it, saves the file to S3 and stores everything in MongoDB.
-documentsRouter.post("/", upload.single("file"), async (req, res) => {
+documentsRouter.post("/", requireSignIn, upload.single("file"), async (req, res) => {
+  const userId = await requireUserId(req);
   const file = requirePdf(req.file);
   const id = randomUUID();
 
   // 1. Read, chunk and embed. Done before storing anything.
-  const { pageCount, chunks } = await readAndEmbed(id, file.buffer);
+  const { pageCount, chunks } = await readAndEmbed(id, userId, file.buffer);
 
   // 2. Save the original file to S3.
   const fileKey = await savePdf(id, file.buffer);
 
   const record: DocumentRecord = {
     _id: id,
+    userId,
     title: titleFromFileName(file.originalname),
     fileName: file.originalname,
     fileKey,
@@ -146,14 +147,14 @@ documentsRouter.patch("/:id", async (req, res) => {
   if (title.length === 0) throw new HttpError(400, "The title can't be empty.");
   if (title.length > 200) throw new HttpError(400, "The title is too long (200 characters max).");
 
-  const record = await requireDocument(req.params.id);
+  const record = await requireDocument(req.params.id, await requireUserId(req));
   await documentsCollection.updateOne({ _id: record._id }, { $set: { title } });
   res.json({ document: toSummary({ ...record, title }) });
 });
 
 // GET /api/documents/:id/file: the original PDF, shown in the browser rather than downloaded.
 documentsRouter.get("/:id/file", async (req, res) => {
-  const record = await requireDocument(req.params.id);
+  const record = await requireDocument(req.params.id, await requireUserId(req));
   const file = await readPdf(record.fileKey);
 
   res.setHeader("Content-Type", "application/pdf");
@@ -164,12 +165,13 @@ documentsRouter.get("/:id/file", async (req, res) => {
 
 // PUT /api/documents/:id/file: replace a document's PDF (form field "file").
 // The title and upload date stay; the text, embeddings and stored file are swapped for the new ones.
-documentsRouter.put("/:id/file", upload.single("file"), async (req, res) => {
+documentsRouter.put("/:id/file", requireSignIn, upload.single("file"), async (req, res) => {
+  const userId = await requireUserId(req);
   const file = requirePdf(req.file);
-  const record = await requireDocument(req.params.id);
+  const record = await requireDocument(req.params.id, userId);
 
   // Read and embed first: if the new PDF is unusable, the old version is left untouched.
-  const { pageCount, chunks } = await readAndEmbed(record._id, file.buffer);
+  const { pageCount, chunks } = await readAndEmbed(record._id, userId, file.buffer);
 
   // Swap the old chunks (and their embeddings) for the new ones.
   // If this fails half-way, the document keeps showing and replacing it again fixes it.
@@ -192,7 +194,7 @@ documentsRouter.put("/:id/file", upload.single("file"), async (req, res) => {
 
 // DELETE /api/documents/:id: delete a document, all its chunks and embeddings, and its file in S3.
 documentsRouter.delete("/:id", async (req, res) => {
-  const record = await requireDocument(req.params.id);
+  const record = await requireDocument(req.params.id, await requireUserId(req));
 
   // Chunks first, so the document stops being searchable straight away.
   await chunksCollection.deleteMany({ documentId: record._id });
