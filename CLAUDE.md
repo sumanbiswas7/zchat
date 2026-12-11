@@ -1,5 +1,5 @@
 - Don't commit or push anything yourself.
-- Stick to the design system
+- Stick to the design system in `packages/ui` (tokens in `packages/ui/src/styles.css`, usage in `packages/ui/README.md`). Use its components and token classes (`bg-surface`, `text-muted-foreground`, `border-border`…), not raw Tailwind colours. Add new shared components there.
 - State your assumptions explicitly. If uncertain, ask.
 - Stick to simpler easy to understand logics rather than complex ones
 - Never use any in TypeScript
