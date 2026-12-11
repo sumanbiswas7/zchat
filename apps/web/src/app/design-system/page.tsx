@@ -9,6 +9,7 @@ import {
   Input,
   Label,
   Textarea,
+  TypingDots,
 } from "@zchat/ui";
 
 const colors = [
@@ -104,6 +105,16 @@ export default function DesignSystemPage() {
             <Label htmlFor="ds-message">Message</Label>
             <Textarea id="ds-message" placeholder="Ask something about your docs…" />
           </div>
+        </div>
+      </Section>
+
+      <Section title="Typing dots">
+        <div className="flex items-center gap-6 text-muted-foreground">
+          <TypingDots label="Thinking" />
+          <span className="flex items-center gap-2 text-sm">
+            Searching your documents
+            <TypingDots />
+          </span>
         </div>
       </Section>
 

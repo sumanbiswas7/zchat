@@ -1,0 +1,276 @@
+import { requireEnv } from "../env.js";
+import { readFieldsBefore, readPartialString } from "./partial-json.js";
+
+// Replies come from OpenAI's Chat Completions API, called over plain HTTP (no SDK needed).
+// Docs: https://platform.openai.com/docs/api-reference/chat/create
+
+/** Override with OPENAI_MODEL in .env. */
+const DEFAULT_MODEL = "gpt-5-mini";
+
+/** OpenAI refused the request because of its rate limit or quota. */
+export class AnswerRateLimitError extends Error {}
+
+/** One numbered excerpt the model may answer from. */
+export type SourceExcerpt = {
+  /** 1, 2, 3… The model cites excerpts by this number. */
+  number: number;
+  documentId: string;
+  documentTitle: string;
+  page: number;
+  text: string;
+};
+
+/** An earlier turn of the conversation, so follow-up questions make sense. */
+export type ChatTurn = { role: "user" | "assistant"; text: string };
+
+export type ModelAnswer = {
+  /** false when the excerpts don't contain the answer. */
+  found: boolean;
+  answer: string;
+  /** Numbers of the excerpts the answer is based on. */
+  sourceNumbers: number[];
+};
+
+/** What the first call decides about a message. */
+export type Triage =
+  /** Small talk or a question about the assistant itself: `reply` is the answer. */
+  | { needsDocuments: false; reply: string }
+  /** Needs the documents: `searchQuery` is the message rewritten to stand on its own. */
+  | { needsDocuments: true; searchQuery: string };
+
+const TRIAGE_PROMPT = `You are Z-Chat, an assistant that answers questions about the user's uploaded documents (PDFs: policies, manuals, reports, contacts and the like).
+
+Decide whether the user's latest message needs their documents.
+
+Set "needsDocuments" to false ONLY for:
+- greetings, thanks, small talk ("hi", "what's up", "thanks!", "how are you")
+- questions about you or the app ("what can you do?", "how do I add files?")
+- questions about which documents they have (their titles are listed below)
+Then write a short, friendly "reply" and leave "searchQuery" empty. Users upload PDFs with the Upload button and can type @ to ask about specific files.
+
+Set "needsDocuments" to true for EVERYTHING else, including any question of fact, even general knowledge you think you know: facts must come from the documents, never from you. Then leave "reply" empty and write "searchQuery": the latest message rewritten as a complete, standalone question, using earlier messages to fill in what "that", "it", "they" etc. refer to. Keep it short and plain, like the user would ask it: don't mention documents, files or titles in it (e.g. "What is Suman's father's name?").
+
+When unsure, choose true.`;
+
+const TRIAGE_SCHEMA = {
+  name: "triage",
+  strict: true,
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["needsDocuments", "reply", "searchQuery"],
+    properties: {
+      needsDocuments: { type: "boolean" },
+      reply: { type: "string", description: "The reply, when needsDocuments is false. Otherwise empty." },
+      searchQuery: { type: "string", description: "Standalone question, when needsDocuments is true. Otherwise empty." },
+    },
+  },
+};
+
+const SYSTEM_PROMPT = `You answer questions about the user's documents, using ONLY the numbered excerpts provided with each question.
+
+Rules:
+- Every fact in your answer must come from the excerpts. Never use outside knowledge, never guess, never fill gaps.
+- If the excerpts don't clearly answer the question, set "found" to false and say briefly that their documents don't cover it. A missing answer is far better than a wrong one.
+- Talk to the user about "your documents", never about "excerpts" (they don't see them).
+- If the excerpts only answer part of the question, answer that part and say plainly what isn't covered.
+- If excerpts disagree, say so and give both, rather than picking one.
+- Quote names, numbers, dates and amounts exactly as they appear.
+- List in "sourceNumbers" every excerpt your answer relies on, and only those. Leave it empty when "found" is false.
+- Earlier messages are only there to understand what the user means. Facts still come only from the excerpts.
+- Be concise. Plain text, no markdown headings. Short lists are fine.`;
+
+/**
+ * The answer's shape. OpenAI's structured outputs make the model stick to it, and write the fields
+ * in this order: "found" and "sourceNumbers" arrive before the answer text, so the answer can be
+ * checked before any of it is streamed to the user.
+ */
+const ANSWER_SCHEMA = {
+  name: "answer",
+  strict: true,
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["found", "sourceNumbers", "answer"],
+    properties: {
+      found: { type: "boolean", description: "Whether the excerpts contain the answer." },
+      sourceNumbers: {
+        type: "array",
+        items: { type: "integer" },
+        description: "Numbers of the excerpts the answer relies on.",
+      },
+      answer: { type: "string", description: "The answer, or a short note that the documents don't cover it." },
+    },
+  },
+};
+
+function formatExcerpts(excerpts: SourceExcerpt[]): string {
+  return excerpts
+    .map((excerpt) => `[${excerpt.number}] "${excerpt.documentTitle}", page ${excerpt.page}\n${excerpt.text}`)
+    .join("\n\n");
+}
+
+/** One piece of a streamed reply: `data: {"choices":[{"delta":{"content":"…"}}]}`. */
+type StreamChunk = {
+  choices: { delta: { content?: string | null } }[];
+};
+
+function isStreamChunk(value: unknown): value is StreamChunk {
+  return typeof value === "object" && value !== null && "choices" in value && Array.isArray(value.choices);
+}
+
+/** What the answer says about itself before its text starts. */
+export type AnswerHead = { found: boolean; sourceNumbers: number[] };
+
+function isAnswerHead(value: unknown): value is AnswerHead {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "found" in value &&
+    typeof value.found === "boolean" &&
+    "sourceNumbers" in value &&
+    Array.isArray(value.sourceNumbers) &&
+    value.sourceNumbers.every((n) => typeof n === "number")
+  );
+}
+
+function isModelAnswer(value: unknown): value is ModelAnswer {
+  return isAnswerHead(value) && "answer" in value && typeof value.answer === "string";
+}
+
+type RawTriage = { needsDocuments: boolean; reply: string; searchQuery: string };
+
+function isRawTriage(value: unknown): value is RawTriage {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "needsDocuments" in value &&
+    typeof value.needsDocuments === "boolean" &&
+    "reply" in value &&
+    typeof value.reply === "string" &&
+    "searchQuery" in value &&
+    typeof value.searchQuery === "string"
+  );
+}
+
+type OpenAIMessage = { role: "system" | "user" | "assistant"; content: string };
+
+/**
+ * Sends messages to OpenAI and streams the reply: `onProgress` gets the JSON received so far
+ * after every piece. Returns the finished reply, parsed, or null when the model declined to answer.
+ */
+async function streamJson(
+  messages: OpenAIMessage[],
+  schema: object,
+  onProgress: (jsonSoFar: string) => void,
+): Promise<unknown> {
+  const apiKey = requireEnv("OPENAI_API_KEY");
+  const model = process.env.OPENAI_MODEL?.trim() || DEFAULT_MODEL;
+
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model,
+      messages,
+      stream: true,
+      response_format: { type: "json_schema", json_schema: schema },
+    }),
+  });
+  if (response.status === 429) {
+    throw new AnswerRateLimitError(await response.text());
+  }
+  if (!response.ok || !response.body) {
+    throw new Error(`OpenAI request failed (${response.status}): ${await response.text()}`);
+  }
+
+  // The stream is server-sent events: lines of "data: {…}", ending with "data: [DONE]".
+  let content = "";
+  let buffer = "";
+  const decoder = new TextDecoder();
+  for await (const bytes of response.body) {
+    buffer += decoder.decode(bytes, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? ""; // the last piece may be a half-received line
+
+    for (const line of lines) {
+      if (!line.startsWith("data: ") || line === "data: [DONE]") continue;
+      const chunk: unknown = JSON.parse(line.slice("data: ".length));
+      const piece = isStreamChunk(chunk) ? chunk.choices[0]?.delta.content : undefined;
+      if (piece) {
+        content += piece;
+        onProgress(content);
+      }
+    }
+  }
+  return content ? JSON.parse(content) : null;
+}
+
+function historyMessages(history: ChatTurn[]): OpenAIMessage[] {
+  return history.map((turn) => ({ role: turn.role, content: turn.text }));
+}
+
+/**
+ * First call: does this message need the documents?
+ * Small talk is answered straight away, and `onReplyText` gets that reply as it's written.
+ * Anything else gets a standalone search query.
+ */
+export async function triageMessage(
+  message: string,
+  documentTitles: string[],
+  history: ChatTurn[],
+  onReplyText: (textSoFar: string) => void,
+): Promise<Triage> {
+  const library =
+    documentTitles.length > 0 ? documentTitles.map((title) => `- ${title}`).join("\n") : "(no documents yet)";
+  const result = await streamJson(
+    [
+      { role: "system", content: `${TRIAGE_PROMPT}\n\nThe user's documents:\n${library}` },
+      ...historyMessages(history),
+      { role: "user", content: message },
+    ],
+    TRIAGE_SCHEMA,
+    (json) => {
+      // "needsDocuments" comes first. Only a direct reply is streamed.
+      if (!/"needsDocuments"\s*:\s*false/.test(json)) return;
+      const reply = readPartialString(json, "reply");
+      if (reply) onReplyText(reply);
+    },
+  );
+  if (result === null) return { needsDocuments: true, searchQuery: message }; // declined: let the search decide
+  if (!isRawTriage(result)) throw new Error("OpenAI's triage didn't match the expected shape.");
+
+  // Search when asked to, or when a direct reply came back empty.
+  if (result.needsDocuments || result.reply.trim() === "") {
+    return { needsDocuments: true, searchQuery: result.searchQuery.trim() || message };
+  }
+  return { needsDocuments: false, reply: result.reply };
+}
+
+/**
+ * Second call: answers `question` from `excerpts` only.
+ * `onAnswerText` gets the answer as it's written, along with what it found and cites (which arrive first).
+ */
+export async function answerFromExcerpts(
+  question: string,
+  excerpts: SourceExcerpt[],
+  history: ChatTurn[],
+  onAnswerText: (head: AnswerHead, textSoFar: string) => void,
+): Promise<ModelAnswer> {
+  const result = await streamJson(
+    [
+      { role: "system", content: SYSTEM_PROMPT },
+      ...historyMessages(history),
+      { role: "user", content: `Excerpts:\n\n${formatExcerpts(excerpts)}\n\nQuestion: ${question}` },
+    ],
+    ANSWER_SCHEMA,
+    (json) => {
+      const head = readFieldsBefore(json, "answer");
+      const text = readPartialString(json, "answer");
+      if (isAnswerHead(head) && text) onAnswerText(head, text);
+    },
+  );
+  if (result === null) return { found: false, answer: "I couldn't answer that.", sourceNumbers: [] };
+  if (!isModelAnswer(result)) throw new Error("OpenAI's answer didn't match the expected shape.");
+  return result;
+}

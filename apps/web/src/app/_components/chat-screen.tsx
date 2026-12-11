@@ -33,7 +33,6 @@ export function ChatScreen({ docs, documents, loadError }: ChatScreenProps) {
   );
   const [isFileManagerOpen, setFileManagerOpen] = useState(false);
   const isUploading = upload.status === "uploading";
-  const totalDocs = documents.length;
 
   function openFilePicker() {
     fileInputRef.current?.click();
@@ -122,7 +121,7 @@ export function ChatScreen({ docs, documents, loadError }: ChatScreenProps) {
         isUploading={isUploading}
       />
 
-      <ChatPanel docCount={totalDocs} onUpload={openFilePicker} isUploading={isUploading} />
+      <ChatPanel documents={documents} onUpload={openFilePicker} isUploading={isUploading} />
     </div>
   );
 }

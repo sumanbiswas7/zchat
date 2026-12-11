@@ -26,10 +26,28 @@ export function PlusIcon() {
   );
 }
 
-export function PaperclipIcon() {
+/** "@": pick documents to ask about. */
+export function AtIcon() {
   return (
     <svg {...common}>
-      <path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+    </svg>
+  );
+}
+
+export function XIcon({ className }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  );
+}
+
+export function CheckIcon({ className }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M20 6 9 17l-5-5" />
     </svg>
   );
 }

@@ -8,11 +8,12 @@
 Turborepo, TS, NextJS, Tailwind, ExpressJS, pnpm
 
 Storage: AWS S3 (original PDFs), MongoDB Atlas with Vector Search (documents, text chunks and embeddings), Voyage AI `voyage-4-lite` (embeddings).
+AI: OpenAI (answers).
 
 ### Run locally
 
 1. Install: `pnpm install`
-2. Copy `.env.example` to `.env` (repo root) and fill in MongoDB, Voyage and S3 details.
+2. Copy `.env.example` to `.env` (repo root) and fill in MongoDB, Voyage, OpenAI and S3 details.
 3. Create the database indexes (once): `pnpm --filter @zchat/api db:setup`
 4. Start the web app and API: `pnpm dev`
    - Web: http://localhost:3000
@@ -30,6 +31,19 @@ Storage: AWS S3 (original PDFs), MongoDB Atlas with Vector Search (documents, te
 If a step fails, anything already stored for that upload is removed. `GET /api/documents` lists `ready` documents, newest first.
 
 Search uses the Atlas Vector Search index `chunks_embedding` on `chunks.embedding` (cosine), with `documentId` as a filter field.
+
+### How a question is answered (RAG)
+
+`POST /api/chat` with `{ question, documentIds?, history? }`:
+
+1. **Triage.** OpenAI (`OPENAI_MODEL`, default `gpt-5-mini`) sees the message, recent history and the document titles, and decides whether it needs the documents. Small talk ("what's up"), questions about the app, and "which files do I have?" are answered right away. Every question of fact goes on to step 2, even general knowledge. Follow-ups are rewritten as standalone questions ("does that include holidays?" → "Does the annual leave allowance include public holidays?").
+2. **Search.** Embeds that question with Voyage AI and finds the 8 closest chunks with vector search. With `documentIds` (files picked with `@` in the message box), only those documents are searched.
+3. **Answer.** Sends those chunks to OpenAI as numbered excerpts. The model may only answer from them and must list the excerpts it used. It replies in a fixed JSON shape: `{ found, answer, sourceNumbers }`.
+4. Returns `{ found, answer, sources }`, where each source is a document and page (none for small talk).
+
+The response streams one JSON object per line, so the chat can show each step as it happens: `searching` (with the standalone question), `found` (matching documents and pages), `answering`, `text` (the reply as it's written), then a final `reply` (or `error`). The model writes `found` and its cited excerpts before the answer text, so an answer is only streamed once its sources check out; anything else goes straight to "not found". See `ChatEvent` in `apps/api/src/types.ts`.
+
+A missing answer is better than a wrong one, so the reply is "not found" when no chunks match, when the model says the excerpts don't answer the question, or when it cites no real excerpt. `history` (the last 6 messages) only helps the model understand follow-up questions; it isn't a source.
 
 
 ---

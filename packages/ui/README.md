@@ -37,6 +37,7 @@ All tokens live in [src/styles.css](src/styles.css). Use these instead of raw Ta
 | Shadow | `shadow-raised`, `shadow-raised-subtle` | Depth |
 | Shadow | `shadow-floating` | Things that float above the page (composer, floating cards) |
 | Motion | `motion-safe:animate-float` | Slow drift for floating elements |
+| Motion | `motion-safe:animate-typing` | A dot rising and brightening (used by `TypingDots`) |
 | Motion | `motion-safe:animate-flow` | Dashes moving along an SVG line (use `strokeDasharray="4 6"`) |
 
 ## Components
@@ -44,6 +45,7 @@ All tokens live in [src/styles.css](src/styles.css). Use these instead of raw Ta
 - `Button`: `variant` = `primary` | `secondary` | `ghost` | `danger`; `size` = `sm` | `md` | `lg` | `icon` (40px) | `icon-sm` (32px). Icon-only buttons need an `aria-label`.
 - `Input`, `Textarea`, `Label`: set `aria-invalid` on a field to show the error style.
 - `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`.
+- `TypingDots`: three dots that rise in turn, for "thinking" and "writing" states. Colour comes from the text (`text-muted-foreground`…). Optional `label` for screen readers.
 - `Dialog`: a modal on the native `<dialog>`. Props: `open`, `onClose`, `title`, optional `description`, `footer` and `size` (`md` 512px default, `lg` 672px). Closes on Escape, backdrop click and its close button; the body scrolls when tall. Client-only.
 
 `className` is appended to the component's classes. It does not remove conflicting ones, so use it for layout (margin, width) rather than to restyle a component.

@@ -8,3 +8,43 @@ export type DocumentSummary = {
   /** ISO date string. */
   uploadedAt: string;
 };
+
+/** A page an answer came from. */
+export type ChatSource = {
+  documentId: string;
+  title: string;
+  page: number;
+};
+
+/** The reply to POST /api/chat. */
+export type ChatReply = {
+  /** false when the documents don't contain the answer. */
+  found: boolean;
+  answer: string;
+  /** Empty when `found` is false, and for small talk that didn't need the documents. */
+  sources: ChatSource[];
+};
+
+/** A document that matched a search, with the pages the matches are on. */
+export type ChatMatch = {
+  documentId: string;
+  title: string;
+  pages: number[];
+};
+
+/**
+ * POST /api/chat streams these, one JSON object per line, while it works.
+ * The last one is always "reply" or "error".
+ */
+export type ChatEvent =
+  /** The question needs the documents; this is what's being searched for. */
+  | { type: "searching"; query: string }
+  /** What the search turned up (empty: nothing relevant). */
+  | { type: "found"; matches: ChatMatch[] }
+  /** The model is reading the matches and writing the answer. */
+  | { type: "answering" }
+  /** The next piece of the reply's text, as it's written. Only sent for checked answers and small talk. */
+  | { type: "text"; text: string }
+  /** The finished reply. Its `answer` is the full text, so it can replace what was streamed. */
+  | { type: "reply"; reply: ChatReply }
+  | { type: "error"; error: string };
