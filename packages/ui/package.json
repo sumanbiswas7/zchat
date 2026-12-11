@@ -1,0 +1,22 @@
+{
+  "name": "@zchat/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@zchat/typescript-config": "workspace:*",
+    "react": "^19.3.1",
+    "typescript": "^5.9.3"
+  }
+}

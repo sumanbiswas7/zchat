@@ -1,0 +1,47 @@
+/*
+ * Z-Chat design tokens.
+ * Style: "Raised" buttons, Espresso accent (#1c1917), white and warm-grey surfaces.
+ * Every app imports this file after `@import "tailwindcss";`.
+ */
+
+/* Let Tailwind find the class names used inside the shared components. */
+@source "./components";
+
+@theme {
+  /* Font: apps load Inter (e.g. with next/font) into --font-inter. */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Surfaces */
+  --color-background: #ffffff; /* cards, inputs, popovers */
+  --color-surface: #fafaf9; /* page background */
+  --color-muted: #f5f5f4; /* hover fills, subtle blocks */
+  --color-border: #e7e5e4;
+
+  /* Text */
+  --color-foreground: #1c1917;
+  --color-muted-foreground: #57534e; /* secondary text */
+  --color-subtle-foreground: #78716c; /* placeholders, hints */
+
+  /* Accent: Espresso. accent-top is the lighter top of the raised gradient. */
+  --color-accent: #1c1917;
+  --color-accent-top: #57534e;
+  --color-accent-foreground: #ffffff;
+
+  /* Danger */
+  --color-danger: #b91c1c;
+  --color-danger-top: #dc2626;
+  --color-danger-foreground: #ffffff;
+
+  /* Focus ring */
+  --color-ring: rgb(28 25 23 / 0.15);
+
+  /* Corners */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Depth */
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.2);
+  --shadow-raised-subtle: 0 1px 2px rgb(0 0 0 / 0.07);
+}

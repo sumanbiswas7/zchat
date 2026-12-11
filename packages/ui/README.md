@@ -1,0 +1,45 @@
+# @zchat/ui
+
+Shared design system for every Z-Chat app.
+Style: **Raised** buttons, **Espresso** accent (`#1c1917`), white and warm-grey surfaces.
+
+## Use it in an app
+
+1. Add the dependency: `"@zchat/ui": "workspace:*"`.
+2. In the app's main CSS file:
+   ```css
+   @import "tailwindcss";
+   @import "@zchat/ui/styles.css";
+   ```
+3. Load Inter into the `--font-inter` CSS variable (in Next.js: `next/font/google` with `variable: "--font-inter"`).
+4. Next.js only: add `transpilePackages: ["@zchat/ui"]` to `next.config.ts`.
+
+```tsx
+import { Button, Input, Card } from "@zchat/ui";
+```
+
+## Tokens (Tailwind classes)
+
+All tokens live in [src/styles.css](src/styles.css). Use these instead of raw Tailwind colours.
+
+| Token | Class examples | Use for |
+|---|---|---|
+| `background` | `bg-background` | Cards, inputs |
+| `surface` | `bg-surface` | Page background |
+| `muted` | `bg-muted` | Hover fills, subtle blocks |
+| `border` | `border-border` | All borders |
+| `foreground` | `text-foreground` | Main text |
+| `muted-foreground` | `text-muted-foreground` | Secondary text |
+| `subtle-foreground` | `text-subtle-foreground` | Placeholders, hints |
+| `accent` / `accent-top` | `bg-accent` | Brand colour (primary buttons) |
+| `danger` | `text-danger`, `border-danger` | Errors, destructive actions |
+| Radius | `rounded-sm` 8 · `rounded-md` 10 · `rounded-lg` 12 · `rounded-xl` 16 | Corners |
+| Shadow | `shadow-raised`, `shadow-raised-subtle` | Depth |
+
+## Components
+
+- `Button`: `variant` = `primary` | `secondary` | `ghost` | `danger`; `size` = `sm` | `md` | `lg` | `icon`. Icon-only buttons need an `aria-label`.
+- `Input`, `Textarea`, `Label`: set `aria-invalid` on a field to show the error style.
+- `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`.
+
+`className` is appended to the component's classes. It does not remove conflicting ones, so use it for layout (margin, width) rather than to restyle a component.
