@@ -1,5 +1,5 @@
 import { TypingDots } from "@zchat/ui";
-import type { ChatMatch, ChatStep } from "./api";
+import type { ChatStep } from "./api";
 import { CheckIcon } from "./icons";
 
 type ChatStepsProps = {
@@ -8,29 +8,18 @@ type ChatStepsProps = {
   isWorking: boolean;
 };
 
-/** Documents listed by name in the "found" step; the rest are counted. */
-const MAX_NAMED_MATCHES = 3;
-
-/** "Policies (p. 1, 2), Handbook (p. 4) and 2 more" */
-function describeMatches(matches: ChatMatch[]): string {
-  const named = matches
-    .slice(0, MAX_NAMED_MATCHES)
-    .map((match) => `${match.title} (p. ${match.pages.join(", ")})`)
-    .join(", ");
-  const others = matches.length - MAX_NAMED_MATCHES;
-  return others > 0 ? `${named} and ${others} more` : named;
-}
-
 function stepLabel(step: ChatStep): string {
   switch (step.type) {
     case "searching":
       return `Searching your documents for "${step.query}"`;
     case "found":
       return step.matches.length === 0
-        ? "Nothing relevant found in your documents"
-        : `Found matches in ${describeMatches(step.matches)}`;
+        ? "No passages found in your documents"
+        : // The search always returns the closest passages, relevant or not, so this doesn't claim a match.
+          // The answer itself says when none of them were relevant.
+          "Reading the closest passages";
     case "answering":
-      return "Reading the matches and writing the answer";
+      return "Writing the answer";
   }
 }
 

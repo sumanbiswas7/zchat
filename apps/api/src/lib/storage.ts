@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { requireEnv } from "../env.js";
 
 // Original PDF files live in S3. MongoDB only holds the extracted text and embeddings.
@@ -14,6 +14,14 @@ export async function savePdf(documentId: string, file: Buffer): Promise<string>
   const key = `documents/${documentId}.pdf`;
   await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: file, ContentType: "application/pdf" }));
   return key;
+}
+
+/** Downloads a stored PDF. Files are 10 MB at most, so reading it whole is fine. */
+export async function readPdf(key: string): Promise<Uint8Array> {
+  const { s3, bucket } = getS3();
+  const result = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+  if (!result.Body) throw new Error(`${key} is empty in S3.`);
+  return result.Body.transformToByteArray();
 }
 
 export async function deletePdf(key: string): Promise<void> {

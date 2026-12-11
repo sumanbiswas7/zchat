@@ -4,7 +4,7 @@ import multer from "multer";
 import { chunkPages } from "../lib/chunk.js";
 import { embed } from "../lib/embeddings.js";
 import { readPdfPages } from "../lib/pdf.js";
-import { deletePdf, savePdf } from "../lib/storage.js";
+import { deletePdf, readPdf, savePdf } from "../lib/storage.js";
 import { chunksCollection, documentsCollection, type ChunkRecord, type DocumentRecord } from "../lib/mongo.js";
 import type { DocumentSummary } from "../types.js";
 
@@ -149,6 +149,17 @@ documentsRouter.patch("/:id", async (req, res) => {
   const record = await requireDocument(req.params.id);
   await documentsCollection.updateOne({ _id: record._id }, { $set: { title } });
   res.json({ document: toSummary({ ...record, title }) });
+});
+
+// GET /api/documents/:id/file: the original PDF, shown in the browser rather than downloaded.
+documentsRouter.get("/:id/file", async (req, res) => {
+  const record = await requireDocument(req.params.id);
+  const file = await readPdf(record.fileKey);
+
+  res.setHeader("Content-Type", "application/pdf");
+  // "inline" opens it in the browser's PDF viewer; the file name is used if the user saves it.
+  res.setHeader("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(record.fileName)}`);
+  res.send(Buffer.from(file));
 });
 
 // PUT /api/documents/:id/file: replace a document's PDF (form field "file").

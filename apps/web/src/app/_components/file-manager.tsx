@@ -2,11 +2,12 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Button, cn, Dialog, Input } from "@zchat/ui";
-import { deleteDocument, renameDocument, replaceDocumentFile, type DocumentSummary } from "./api";
+import { Button, buttonClasses, cn, Dialog, Input } from "@zchat/ui";
+import { deleteDocument, documentFileUrl, renameDocument, replaceDocumentFile, type DocumentSummary } from "./api";
 import {
   CalendarIcon,
   ChunksIcon,
+  ExternalLinkIcon,
   FileIcon,
   PagesIcon,
   PencilIcon,
@@ -238,6 +239,16 @@ export function FileManager({ open, onClose, documents, onUpload, isUploading }:
                     !isRenaming &&
                     !isConfirmingDelete && (
                       <div className="flex shrink-0 items-center gap-1">
+                        <a
+                          href={documentFileUrl(doc.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Open ${doc.title} in a new tab`}
+                          title="Open file"
+                          className={buttonClasses({ variant: "secondary", size: "icon-sm" })}
+                        >
+                          <ExternalLinkIcon />
+                        </a>
                         <Button
                           variant="secondary"
                           size="icon-sm"

@@ -31,6 +31,11 @@ export async function getDocuments(): Promise<DocumentSummary[]> {
   return data.documents;
 }
 
+/** Browser link to a document's original PDF (opens in the browser's PDF viewer). */
+export function documentFileUrl(id: string): string {
+  return `/api/documents/${id}/file`;
+}
+
 /** Browser only: uploads one PDF. Resolves when it's stored and searchable. */
 export async function uploadDocument(file: File): Promise<DocumentSummary> {
   const form = new FormData();

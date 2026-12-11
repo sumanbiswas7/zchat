@@ -42,7 +42,7 @@ All tokens live in [src/styles.css](src/styles.css). Use these instead of raw Ta
 
 ## Components
 
-- `Button`: `variant` = `primary` | `secondary` | `ghost` | `danger`; `size` = `sm` | `md` | `lg` | `icon` (40px) | `icon-sm` (32px). Icon-only buttons need an `aria-label`.
+- `Button`: `variant` = `primary` | `secondary` | `ghost` | `danger`; `size` = `sm` | `md` | `lg` | `icon` (40px) | `icon-sm` (32px). Icon-only buttons need an `aria-label`. For a link that looks like a button, put `buttonClasses({ variant, size })` on the `<a>`.
 - `Input`, `Textarea`, `Label`: set `aria-invalid` on a field to show the error style.
 - `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`.
 - `TypingDots`: three dots that rise in turn, for "thinking" and "writing" states. Colour comes from the text (`text-muted-foreground`…). Optional `label` for screen readers.

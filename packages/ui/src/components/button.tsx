@@ -33,6 +33,11 @@ const sizes: Record<ButtonSize, string> = {
   "icon-sm": "size-8 rounded-sm",
 };
 
+/** The button look as a class string, for elements that must not be a <button>, such as a link (<a>). */
+export function buttonClasses({ variant = "primary", size = "md" }: { variant?: ButtonVariant; size?: ButtonSize } = {}) {
+  return cn(base, variants[variant], sizes[size]);
+}
+
 export function Button({ variant = "primary", size = "md", type = "button", className, ...props }: ButtonProps) {
-  return <button type={type} className={cn(base, variants[variant], sizes[size], className)} {...props} />;
+  return <button type={type} className={cn(buttonClasses({ variant, size }), className)} {...props} />;
 }
