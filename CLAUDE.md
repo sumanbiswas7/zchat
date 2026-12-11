@@ -1,0 +1,6 @@
+- Don't commit or push anything yourself.
+- Stick to the design system
+- State your assumptions explicitly. If uncertain, ask.
+- Stick to simpler easy to understand logics rather than complex ones
+- Never use any in TypeScript
+- Stick to the tech stack anything else u wanna add ask me before adding
