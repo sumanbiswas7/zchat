@@ -1,6 +1,6 @@
 import { cn } from "@zchat/ui";
 import { DocPreview } from "./doc-preview";
-import { kindLabels, type DocDepth, type LibraryDoc } from "./mock-docs";
+import { kindLabels, type DocDepth, type DocPlacement, type LibraryDoc } from "./library";
 
 // Further-away cards are smaller, fainter and slightly blurred.
 const depthStyles: Record<DocDepth, { scale: number; className: string }> = {
@@ -18,7 +18,7 @@ function FloatingSlot({
   onActiveChange,
   children,
 }: {
-  doc: LibraryDoc;
+  doc: DocPlacement;
   isActive: boolean;
   onActiveChange?: (id: string | null) => void;
   children: React.ReactNode;
@@ -82,7 +82,7 @@ export function DocCard({ doc, isActive, onActiveChange }: DocCardProps) {
 }
 
 /** An empty slot shown before any upload: hints at the kind of document that could go there. */
-export function GhostCard({ doc }: { doc: LibraryDoc }) {
+export function GhostCard({ doc }: { doc: DocPlacement }) {
   return (
     <FloatingSlot doc={doc} isActive={false}>
       <div className="flex aspect-[3/4] w-40 flex-col gap-3 rounded-lg border-2 border-dashed border-border bg-background/50 p-3 backdrop-blur-[2px]">

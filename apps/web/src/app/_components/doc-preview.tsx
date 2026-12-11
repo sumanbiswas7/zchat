@@ -1,5 +1,5 @@
 import { cn } from "@zchat/ui";
-import type { DocKind } from "./mock-docs";
+import type { DocKind } from "./library";
 
 // A tiny, made-up page layout per kind of document, so cards look different at a glance.
 

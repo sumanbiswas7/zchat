@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import Link from "next/link";
 import { Button, cn } from "@zchat/ui";
 import { ArrowUpIcon, FileIcon, PaperclipIcon, PlusIcon } from "./icons";
 import { panelClasses } from "./panel";
@@ -15,22 +14,11 @@ type Message = {
   sources?: Source[];
 };
 
-// Shown until the chat is connected to the API.
-const previewReply: Omit<Message, "id"> = {
-  role: "assistant",
-  text: "This is a preview. Once the chat is connected, answers from your documents will appear here, with the pages they came from.",
-  sources: [
-    { title: "Employee handbook", page: 4 },
-    { title: "Leave policy 2026", page: 2 },
-  ],
-};
-
 type ChatPanelProps = {
   docCount: number;
-  suggestions: string[];
 };
 
-export function ChatPanel({ docCount, suggestions }: ChatPanelProps) {
+export function ChatPanel({ docCount }: ChatPanelProps) {
   const hasDocs = docCount > 0;
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -46,9 +34,9 @@ export function ChatPanel({ docCount, suggestions }: ChatPanelProps) {
     const trimmed = text.trim();
     if (!trimmed) return;
 
+    // TODO: send to the API and add the assistant's reply.
     const userMessage: Message = { id: nextId.current++, role: "user", text: trimmed };
-    const reply: Message = { id: nextId.current++, ...previewReply };
-    setMessages((current) => [...current, userMessage, reply]);
+    setMessages((current) => [...current, userMessage]);
     setInput("");
   }
 
@@ -83,26 +71,13 @@ export function ChatPanel({ docCount, suggestions }: ChatPanelProps) {
             <PlusIcon />
             Upload PDFs
           </Button>
-          {/* Temporary, until uploads work. */}
-          <Link href="/chat?sample=1" className="text-sm text-muted-foreground underline underline-offset-4">
-            Preview with sample documents
-          </Link>
         </div>
       ) : isEmpty ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-          <div className="flex flex-col gap-3">
-            <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Ask your library anything.</h1>
-            <p className="text-muted-foreground">
-              {docCount} documents in your library. Answers come with the pages they came from.
-            </p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-2">
-            {suggestions.map((question) => (
-              <Button key={question} variant="secondary" size="sm" onClick={() => send(question)}>
-                {question}
-              </Button>
-            ))}
-          </div>
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+          <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Ask your library anything.</h1>
+          <p className="text-muted-foreground">
+            {docCount} documents in your library. Answers come with the pages they came from.
+          </p>
         </div>
       ) : (
         <div className="-mx-4 flex flex-1 flex-col gap-6 overflow-y-auto px-4 pt-16 pb-4">

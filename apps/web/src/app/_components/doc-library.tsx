@@ -4,21 +4,20 @@ import { useState } from "react";
 import { cn } from "@zchat/ui";
 import { DocCard, GhostCard } from "./doc-card";
 import { LibraryBackdrop } from "./library-backdrop";
-import {
-  sampleChunks,
-  sampleDocs,
-  sampleTopics,
-  type LibraryChunk,
-  type LibraryDoc,
-  type LibraryTopic,
-} from "./mock-docs";
+import type { LibraryChunk, LibraryDoc, LibraryTopic } from "./library";
+import { placeholderChunks, placeholderDocs, placeholderTopics } from "./placeholder-layout";
+
+// Only the fields needed to draw lines, so real items and placeholders both fit.
+type DocPoint = { id: string; x: number; y: number; links: string[] };
+type TopicPoint = { id: string; x: number; y: number; docIds: string[] };
+type ChunkPoint = { id: string; x: number; y: number; docId: string };
 
 type Point = { id: string; x: number; y: number };
 /** "related": doc to doc (curved, dashed). "topic": topic to doc (curved, dashed). "quote": snippet to its doc (straight, solid). */
 type Connection = { key: string; kind: "related" | "topic" | "quote"; from: Point; to: Point };
 
 /** Every line to draw between docs, topics and snippets. */
-function getConnections(docs: LibraryDoc[], topics: LibraryTopic[], chunks: LibraryChunk[]): Connection[] {
+function getConnections(docs: DocPoint[], topics: TopicPoint[], chunks: ChunkPoint[]): Connection[] {
   const connections: Connection[] = [];
   const findDoc = (id: string) => docs.find((doc) => doc.id === id);
 
@@ -49,6 +48,11 @@ function linePath({ kind, from, to }: Connection): string {
   return `M ${from.x} ${from.y} Q ${controlX} ${controlY} ${to.x} ${to.y}`;
 }
 
+/** Positions an item by its centre, in % of the screen. */
+function placeAt(x: number, y: number, rotate = 0): React.CSSProperties {
+  return { left: `${x}%`, top: `${y}%`, transform: `translate(-50%, -50%) rotate(${rotate}deg)` };
+}
+
 type DocLibraryProps = {
   docs: LibraryDoc[];
   topics: LibraryTopic[];
@@ -64,22 +68,21 @@ export function DocLibrary({ docs, topics, chunks }: DocLibraryProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const isEmpty = docs.length === 0;
 
-  // Placeholders reuse the sample layout so the empty screen has the same shape.
-  const shownDocs = isEmpty ? sampleDocs : docs;
-  const shownTopics = isEmpty ? sampleTopics : topics;
-  const shownChunks = isEmpty ? sampleChunks : chunks;
-  const connections = getConnections(shownDocs, shownTopics, shownChunks);
+  const connections = isEmpty
+    ? getConnections(placeholderDocs, placeholderTopics, placeholderChunks)
+    : getConnections(docs, topics, chunks);
 
-  // Hover handlers for topics and snippets (placeholders don't react).
-  const hoverProps = (id: string) =>
-    isEmpty ? {} : { onMouseEnter: () => setActiveId(id), onMouseLeave: () => setActiveId(null) };
+  const hoverProps = (id: string) => ({
+    onMouseEnter: () => setActiveId(id),
+    onMouseLeave: () => setActiveId(null),
+  });
 
   // A topic or snippet lights up when it, or a doc it belongs to, is hovered.
   const isTopicActive = (topic: LibraryTopic) =>
     activeId !== null && (activeId === topic.id || topic.docIds.includes(activeId));
   const isChunkActive = (chunk: LibraryChunk) => activeId === chunk.id || activeId === chunk.docId;
 
-  const findTitle = (docId: string) => shownDocs.find((doc) => doc.id === docId)?.title ?? "";
+  const findTitle = (docId: string) => docs.find((doc) => doc.id === docId)?.title ?? "";
 
   return (
     // Only on wide screens: on smaller ones the cards would sit under the chat.
@@ -111,37 +114,46 @@ export function DocLibrary({ docs, topics, chunks }: DocLibraryProps) {
         })}
       </svg>
 
-      <ul>
-        {shownDocs.map((doc) =>
-          isEmpty ? (
-            <GhostCard key={doc.id} doc={doc} />
-          ) : (
-            <DocCard key={doc.id} doc={doc} isActive={activeId === doc.id} onActiveChange={setActiveId} />
-          ),
-        )}
-
-        {/* Quoted snippets */}
-        {shownChunks.map((chunk) => (
-          <li
-            key={chunk.id}
-            className={cn(
-              "pointer-events-auto absolute transition-transform duration-300",
-              isChunkActive(chunk) ? "z-20" : "z-2",
-            )}
-            style={{
-              left: `${chunk.x}%`,
-              top: `${chunk.y}%`,
-              transform: `translate(-50%, -50%) rotate(${isChunkActive(chunk) ? 0 : chunk.rotate}deg)`,
-            }}
-            {...hoverProps(chunk.id)}
-          >
-            {isEmpty ? (
+      {isEmpty ? (
+        <ul>
+          {placeholderDocs.map((slot) => (
+            <GhostCard key={slot.id} doc={slot} />
+          ))}
+          {placeholderChunks.map((slot) => (
+            <li key={slot.id} className="absolute z-2" style={placeAt(slot.x, slot.y, slot.rotate)}>
               <div className="flex w-32 flex-col gap-1.5 rounded-md border border-dashed border-border bg-background/50 p-2 backdrop-blur-sm">
                 <div className="h-1.5 w-full rounded-full bg-muted" />
                 <div className="h-1.5 w-3/4 rounded-full bg-muted" />
                 <div className="h-1 w-1/3 rounded-full bg-muted" />
               </div>
-            ) : (
+            </li>
+          ))}
+          {placeholderTopics.map((slot) => (
+            <li key={slot.id} className="absolute z-4" style={placeAt(slot.x, slot.y)}>
+              <span className="flex h-6 w-20 items-center gap-1.5 rounded-full border border-dashed border-border bg-background/60 px-2.5 backdrop-blur-sm">
+                <span className="size-1.5 shrink-0 rounded-full bg-border" />
+                <span className="h-1.5 flex-1 rounded-full bg-muted" />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul>
+          {docs.map((doc) => (
+            <DocCard key={doc.id} doc={doc} isActive={activeId === doc.id} onActiveChange={setActiveId} />
+          ))}
+
+          {/* Quoted snippets */}
+          {chunks.map((chunk) => (
+            <li
+              key={chunk.id}
+              className={cn(
+                "pointer-events-auto absolute transition-transform duration-300",
+                isChunkActive(chunk) ? "z-20" : "z-2",
+              )}
+              style={placeAt(chunk.x, chunk.y, isChunkActive(chunk) ? 0 : chunk.rotate)}
+              {...hoverProps(chunk.id)}
+            >
               <figure
                 className={cn(
                   "m-0 w-32 rounded-md border bg-background/85 p-2 shadow-raised-subtle backdrop-blur-sm transition-colors duration-300",
@@ -153,24 +165,17 @@ export function DocLibrary({ docs, topics, chunks }: DocLibraryProps) {
                   {findTitle(chunk.docId)} · p. {chunk.page}
                 </figcaption>
               </figure>
-            )}
-          </li>
-        ))}
+            </li>
+          ))}
 
-        {/* Topics */}
-        {shownTopics.map((topic) => (
-          <li
-            key={topic.id}
-            className="pointer-events-auto absolute z-4 -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${topic.x}%`, top: `${topic.y}%` }}
-            {...hoverProps(topic.id)}
-          >
-            {isEmpty ? (
-              <span className="flex h-6 w-20 items-center gap-1.5 rounded-full border border-dashed border-border bg-background/60 px-2.5 backdrop-blur-sm">
-                <span className="size-1.5 shrink-0 rounded-full bg-border" />
-                <span className="h-1.5 flex-1 rounded-full bg-muted" />
-              </span>
-            ) : (
+          {/* Topics */}
+          {topics.map((topic) => (
+            <li
+              key={topic.id}
+              className="pointer-events-auto absolute z-4"
+              style={placeAt(topic.x, topic.y)}
+              {...hoverProps(topic.id)}
+            >
               <span
                 className={cn(
                   "flex items-center gap-1.5 rounded-full border bg-background/80 px-2.5 py-1 text-[11px] whitespace-nowrap shadow-raised-subtle backdrop-blur-sm transition-colors duration-300",
@@ -185,10 +190,10 @@ export function DocLibrary({ docs, topics, chunks }: DocLibraryProps) {
                 />
                 {topic.label}
               </span>
-            )}
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

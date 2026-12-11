@@ -1,36 +1,39 @@
-import Link from "next/link";
+import { Button, cn } from "@zchat/ui";
+import { ChatPanel } from "./_components/chat-panel";
+import { DocLibrary } from "./_components/doc-library";
+import { PlusIcon } from "./_components/icons";
+import type { LibraryChunk, LibraryDoc, LibraryTopic } from "./_components/library";
+import { panelClasses } from "./_components/panel";
 
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
-
-type HealthResponse = { status: string };
-
-async function getApiStatus(): Promise<string> {
-  try {
-    const res = await fetch(`${API_URL}/api/health`, { cache: "no-store" });
-    const data: HealthResponse = await res.json();
-    return data.status;
-  } catch {
-    return "unreachable";
-  }
-}
-
-export default async function Home() {
-  const apiStatus = await getApiStatus();
+export default function ChatPage() {
+  // TODO: load the user's documents, topics and snippets from the API.
+  const docs: LibraryDoc[] = [];
+  const topics: LibraryTopic[] = [];
+  const chunks: LibraryChunk[] = [];
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-4 p-8">
-      <h1 className="text-3xl font-semibold">Z-Chat</h1>
-      <p className="text-muted-foreground">Upload your docs and chat with them.</p>
-      <p className="text-sm">
-        API status:{" "}
-        <span className={apiStatus === "ok" ? "text-green-700" : "text-danger"}>{apiStatus}</span>
-      </p>
-      <Link href="/chat" className="text-sm font-medium underline underline-offset-4">
-        Open the chat
-      </Link>
-      <Link href="/design-system" className="text-sm font-medium underline underline-offset-4">
-        View the design system
-      </Link>
-    </main>
+    <div className="relative h-dvh overflow-hidden bg-surface">
+      <DocLibrary docs={docs} topics={topics} chunks={chunks} />
+
+      {/* Small top bar, styled like the message box. */}
+      <header
+        className={cn(
+          panelClasses,
+          "absolute top-4 left-1/2 z-30 flex h-12 -translate-x-1/2 items-center gap-3 pr-2 pl-4",
+        )}
+      >
+        <span className="text-sm font-semibold tracking-tight">Z-Chat</span>
+        <span className="h-4 w-px bg-border" aria-hidden="true" />
+        <span className="text-xs whitespace-nowrap text-muted-foreground">
+          {docs.length === 0 ? "No documents yet" : `${docs.length} documents`}
+        </span>
+        {/* Not wired up yet. */}
+        <Button variant="secondary" size="icon-sm" aria-label="Upload PDF">
+          <PlusIcon />
+        </Button>
+      </header>
+
+      <ChatPanel docCount={docs.length} />
+    </div>
   );
 }
