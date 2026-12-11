@@ -42,7 +42,7 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
   const [pending, setPending] = useState<{ steps: ChatStep[]; text: string } | null>(null);
   const isAsking = pending !== null;
   const nextId = useRef(1);
-  const endRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -60,9 +60,11 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
     ? documents.filter((doc) => doc.title.toLowerCase().includes(mention.query.toLowerCase()))
     : documents;
 
-  // Keep the newest message in view.
+  // Keep the newest message in view. Scrolls only the message list: scrollIntoView would also
+  // scroll the page around it, pushing the top bar off screen.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    const list = listRef.current;
+    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [messages, pending]);
 
   // Clicking outside the message box closes the menu.
@@ -190,6 +192,13 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
 
   return (
     <main className="relative z-10 mx-auto flex h-full max-w-xl flex-col px-4 pb-6">
+      {/* Once there's a conversation: a soft-edged surface behind the column, so the library's lines don't run through the text. */}
+      {!isEmpty && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 -right-16 -left-16 -z-10 bg-surface/90 mask-[linear-gradient(to_right,transparent,black_4rem,black_calc(100%-4rem),transparent)]"
+        />
+      )}
       {!hasDocs ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <div className="flex flex-col gap-3">
@@ -212,7 +221,11 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
           </p>
         </div>
       ) : (
-        <div className="-mx-4 flex flex-1 flex-col gap-6 overflow-y-auto px-4 pt-16 pb-4">
+        // Starts below the floating top bar; messages fade out as they scroll under it and above the message box.
+        <div
+          ref={listRef}
+          className="-mx-4 flex flex-1 flex-col gap-6 overflow-y-auto px-4 pt-28 pb-6 mask-[linear-gradient(to_bottom,transparent_4.5rem,black_7rem,black_calc(100%-1.5rem),transparent)]"
+        >
           {messages.map((message) => {
             if (message.role === "user") {
               return (
@@ -271,7 +284,6 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
               )}
             </div>
           )}
-          <div ref={endRef} />
         </div>
       )}
 
