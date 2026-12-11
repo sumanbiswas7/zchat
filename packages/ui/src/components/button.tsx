@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { cn } from "../lib/cn";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "sm" | "md" | "lg" | "icon";
+export type ButtonSize = "sm" | "md" | "lg" | "icon" | "icon-sm";
 
 export type ButtonProps = ComponentProps<"button"> & {
   variant?: ButtonVariant;
@@ -30,6 +30,7 @@ const sizes: Record<ButtonSize, string> = {
   lg: "h-12 rounded-lg px-5 text-[15px]",
   // Icon-only button: always pass an aria-label.
   icon: "size-10 rounded-md",
+  "icon-sm": "size-8 rounded-sm",
 };
 
 export function Button({ variant = "primary", size = "md", type = "button", className, ...props }: ButtonProps) {

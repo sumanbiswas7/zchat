@@ -35,10 +35,13 @@ All tokens live in [src/styles.css](src/styles.css). Use these instead of raw Ta
 | `danger` | `text-danger`, `border-danger` | Errors, destructive actions |
 | Radius | `rounded-sm` 8 · `rounded-md` 10 · `rounded-lg` 12 · `rounded-xl` 16 | Corners |
 | Shadow | `shadow-raised`, `shadow-raised-subtle` | Depth |
+| Shadow | `shadow-floating` | Things that float above the page (composer, floating cards) |
+| Motion | `motion-safe:animate-float` | Slow drift for floating elements |
+| Motion | `motion-safe:animate-flow` | Dashes moving along an SVG line (use `strokeDasharray="4 6"`) |
 
 ## Components
 
-- `Button`: `variant` = `primary` | `secondary` | `ghost` | `danger`; `size` = `sm` | `md` | `lg` | `icon`. Icon-only buttons need an `aria-label`.
+- `Button`: `variant` = `primary` | `secondary` | `ghost` | `danger`; `size` = `sm` | `md` | `lg` | `icon` (40px) | `icon-sm` (32px). Icon-only buttons need an `aria-label`.
 - `Input`, `Textarea`, `Label`: set `aria-invalid` on a field to show the error style.
 - `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`.
 

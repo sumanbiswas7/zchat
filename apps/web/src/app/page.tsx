@@ -25,6 +25,9 @@ export default async function Home() {
         API status:{" "}
         <span className={apiStatus === "ok" ? "text-green-700" : "text-danger"}>{apiStatus}</span>
       </p>
+      <Link href="/chat" className="text-sm font-medium underline underline-offset-4">
+        Open the chat
+      </Link>
       <Link href="/design-system" className="text-sm font-medium underline underline-offset-4">
         View the design system
       </Link>
