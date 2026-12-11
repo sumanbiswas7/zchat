@@ -7,6 +7,7 @@ import { ChatSteps } from "./chat-steps";
 import { DOC_PICKER_ID, DocPicker } from "./doc-picker";
 import { ArrowUpIcon, AtIcon, FileIcon, PlusIcon, XIcon } from "./icons";
 import { panelClasses } from "./panel";
+import { SourceDialog } from "./source-dialog";
 
 type Message =
   /** `scope`: titles of the documents the question was limited to (empty = all). */
@@ -38,6 +39,8 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
   const hasDocs = docCount > 0;
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
+  /** The source whose passages are shown in the dialog, if any. */
+  const [openSource, setOpenSource] = useState<ChatSource | null>(null);
   // The reply on its way (its steps so far and the text written so far), or null when nothing is being asked.
   const [pending, setPending] = useState<{ steps: ChatStep[]; text: string } | null>(null);
   const isAsking = pending !== null;
@@ -258,12 +261,16 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
                 {message.sources.length > 0 && (
                   <ul className="flex flex-wrap gap-2" aria-label="Sources">
                     {message.sources.map((source) => (
-                      <li
-                        key={`${source.documentId}-${source.page}`}
-                        className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-2 py-1 text-xs text-muted-foreground"
-                      >
-                        <FileIcon className="size-3.5" />
-                        {source.title} · p. {source.page}
+                      <li key={`${source.documentId}-${source.page}`}>
+                        <button
+                          type="button"
+                          onClick={() => setOpenSource(source)}
+                          title="Show the passages this answer used"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-background px-2 py-1 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none"
+                        >
+                          <FileIcon className="size-3.5" />
+                          {source.title} · p. {source.page}
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -366,6 +373,8 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
           </Button>
         </div>
       </form>
+
+      <SourceDialog source={openSource} onClose={() => setOpenSource(null)} />
     </main>
   );
 }

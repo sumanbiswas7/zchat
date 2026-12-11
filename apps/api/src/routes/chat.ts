@@ -125,11 +125,11 @@ async function replyTo(request: ChatRequest, report: (event: ChatEvent) => void)
   report({ type: "answering" });
   // "found" and the cited excerpts arrive before the text, so only a checked answer is ever streamed.
   const result = await answerFromExcerpts(question, excerpts, history, (head, textSoFar) => {
-    if (head.found && citedSources(head.sourceNumbers, excerpts).length > 0) sendText(textSoFar);
+    if (head.found && citedSources(head.sourceNumbers, [], excerpts).length > 0) sendText(textSoFar);
   });
 
   // 4. The pages the answer cites.
-  const sources = citedSources(result.sourceNumbers, excerpts);
+  const sources = citedSources(result.sourceNumbers, result.quotes, excerpts);
 
   // An answer that cites nothing can't be checked, so it isn't shown as an answer.
   if (!result.found || sources.length === 0) {
@@ -138,14 +138,40 @@ async function replyTo(request: ChatRequest, report: (event: ChatEvent) => void)
   return { found: true, answer: result.answer, sources };
 }
 
-/** The excerpts a reply cites, as one source per document page. Numbers that match no excerpt are dropped. */
-function citedSources(sourceNumbers: number[], excerpts: SourceExcerpt[]): ChatSource[] {
+/** Lower case with runs of spaces and line breaks made one space, so "S3,\n EC2" and "s3, ec2" compare equal. */
+function normalize(text: string): string {
+  return text.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * The excerpts a reply cites, as one source per document page, with the cited passages from that page
+ * and the quotes found in them. Numbers that match no excerpt, and quotes that match no passage, are dropped.
+ */
+function citedSources(sourceNumbers: number[], quotes: string[], excerpts: SourceExcerpt[]): ChatSource[] {
   const sources: ChatSource[] = [];
   for (const number of sourceNumbers) {
     const excerpt = excerpts.find((item) => item.number === number);
     if (!excerpt) continue;
-    const duplicate = sources.some((s) => s.documentId === excerpt.documentId && s.page === excerpt.page);
-    if (!duplicate) sources.push({ documentId: excerpt.documentId, title: excerpt.documentTitle, page: excerpt.page });
+    const samePage = sources.find((s) => s.documentId === excerpt.documentId && s.page === excerpt.page);
+    if (samePage) {
+      if (!samePage.passages.includes(excerpt.text)) samePage.passages.push(excerpt.text);
+    } else {
+      sources.push({
+        documentId: excerpt.documentId,
+        title: excerpt.documentTitle,
+        page: excerpt.page,
+        passages: [excerpt.text],
+        highlights: [],
+      });
+    }
+  }
+
+  for (const source of sources) {
+    const passages = source.passages.map(normalize);
+    source.highlights = quotes.filter((quote) => {
+      const wanted = normalize(quote);
+      return wanted !== "" && passages.some((passage) => passage.includes(wanted));
+    });
   }
   return sources;
 }

@@ -29,6 +29,8 @@ export type ModelAnswer = {
   answer: string;
   /** Numbers of the excerpts the answer is based on. */
   sourceNumbers: number[];
+  /** The exact words from the excerpts the answer uses, copied as they appear, for highlighting. */
+  quotes: string[];
 };
 
 /** What the first call decides about a message. */
@@ -78,19 +80,20 @@ const SYSTEM_PROMPT = `You answer questions about the user's documents, using ON
 
 Rules:
 - Every fact in your answer must come from the excerpts. Never use outside knowledge, never guess, never fill gaps.
-- If the excerpts don't clearly answer the question, set "found" to false and say briefly that their documents don't cover it. A missing answer is far better than a wrong one.
+- If the excerpts don't answer any part of the question, set "found" to false and say briefly that their documents don't cover it. A missing answer is far better than a wrong one.
 - Talk to the user about "your documents", never about "excerpts" (they don't see them).
-- If the excerpts only answer part of the question, answer that part and say plainly what isn't covered.
+- If the excerpts only answer part of the question, set "found" to true, answer that part and say plainly what isn't covered.
 - If excerpts disagree, say so and give both, rather than picking one.
 - Quote names, numbers, dates and amounts exactly as they appear.
 - List in "sourceNumbers" every excerpt your answer relies on, and only those. Leave it empty when "found" is false.
+- In "quotes", copy the exact words from the excerpts that your answer relies on: short phrases (a few words to one sentence each), character for character as they appear, never reworded. Leave it empty when "found" is false.
 - Earlier messages are only there to understand what the user means. Facts still come only from the excerpts.
 - Be concise. Plain text, no markdown headings. Short lists are fine.`;
 
 /**
  * The answer's shape. OpenAI's structured outputs make the model stick to it, and write the fields
  * in this order: "found" and "sourceNumbers" arrive before the answer text, so the answer can be
- * checked before any of it is streamed to the user.
+ * checked before any of it is streamed to the user. "quotes" come last, so they don't delay the text.
  */
 const ANSWER_SCHEMA = {
   name: "answer",
@@ -98,15 +101,20 @@ const ANSWER_SCHEMA = {
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["found", "sourceNumbers", "answer"],
+    required: ["found", "sourceNumbers", "answer", "quotes"],
     properties: {
-      found: { type: "boolean", description: "Whether the excerpts contain the answer." },
+      found: { type: "boolean", description: "Whether the excerpts answer the question, or at least part of it." },
       sourceNumbers: {
         type: "array",
         items: { type: "integer" },
         description: "Numbers of the excerpts the answer relies on.",
       },
       answer: { type: "string", description: "The answer, or a short note that the documents don't cover it." },
+      quotes: {
+        type: "array",
+        items: { type: "string" },
+        description: "Exact words copied from the excerpts that the answer relies on.",
+      },
     },
   },
 };
@@ -142,7 +150,14 @@ function isAnswerHead(value: unknown): value is AnswerHead {
 }
 
 function isModelAnswer(value: unknown): value is ModelAnswer {
-  return isAnswerHead(value) && "answer" in value && typeof value.answer === "string";
+  return (
+    isAnswerHead(value) &&
+    "answer" in value &&
+    typeof value.answer === "string" &&
+    "quotes" in value &&
+    Array.isArray(value.quotes) &&
+    value.quotes.every((quote) => typeof quote === "string")
+  );
 }
 
 type RawTriage = { needsDocuments: boolean; reply: string; searchQuery: string };
@@ -277,7 +292,7 @@ export async function answerFromExcerpts(
       if (isAnswerHead(head) && text) onAnswerText(head, text);
     },
   );
-  if (result === null) return { found: false, answer: "I couldn't answer that.", sourceNumbers: [] };
+  if (result === null) return { found: false, answer: "I couldn't answer that.", sourceNumbers: [], quotes: [] };
   if (!isModelAnswer(result)) throw new Error("OpenAI's answer didn't match the expected shape.");
   return result;
 }

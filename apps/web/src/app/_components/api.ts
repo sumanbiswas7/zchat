@@ -79,6 +79,10 @@ export type ChatSource = {
   documentId: string;
   title: string;
   page: number;
+  /** The cited passages from that page. */
+  passages: string[];
+  /** The exact words the answer used that appear in those passages, to highlight. */
+  highlights: string[];
 };
 
 /** Mirrors ChatReply in apps/api/src/types.ts. */

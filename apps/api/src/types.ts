@@ -14,6 +14,10 @@ export type ChatSource = {
   documentId: string;
   title: string;
   page: number;
+  /** The cited passages from that page, as stored (in the order the answer cites them). */
+  passages: string[];
+  /** The exact words the answer used that appear in those passages, to highlight. */
+  highlights: string[];
 };
 
 /** The reply to POST /api/chat. */

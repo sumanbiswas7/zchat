@@ -33,6 +33,7 @@ All tokens live in [src/styles.css](src/styles.css). Use these instead of raw Ta
 | `subtle-foreground` | `text-subtle-foreground` | Placeholders, hints |
 | `accent` / `accent-top` | `bg-accent` | Brand colour (primary buttons) |
 | `danger` | `text-danger`, `border-danger` | Errors, destructive actions |
+| `highlight` | `bg-highlight text-highlight-foreground` | Marked words in text (`<mark>`), e.g. quoted parts of a source |
 | Radius | `rounded-sm` 8 · `rounded-md` 10 · `rounded-lg` 12 · `rounded-xl` 16 | Corners |
 | Shadow | `shadow-raised`, `shadow-raised-subtle` | Depth |
 | Shadow | `shadow-floating` | Things that float above the page (composer, floating cards) |

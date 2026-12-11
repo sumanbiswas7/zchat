@@ -27,6 +27,10 @@
   --color-accent-top: #57534e;
   --color-accent-foreground: #ffffff;
 
+  /* Highlight: marks quoted words in a block of text (<mark>). */
+  --color-highlight: #fde68a;
+  --color-highlight-foreground: #1c1917;
+
   /* Danger */
   --color-danger: #b91c1c;
   --color-danger-top: #dc2626;
