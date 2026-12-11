@@ -11,5 +11,5 @@ export default async function HomePage() {
     loadError = "Can't reach the API. Is it running?";
   }
 
-  return <ChatScreen docs={placeDocs(documents)} totalDocs={documents.length} loadError={loadError} />;
+  return <ChatScreen docs={placeDocs(documents)} documents={documents} loadError={loadError} />;
 }

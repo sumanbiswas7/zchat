@@ -30,3 +30,8 @@ Storage: AWS S3 (original PDFs), MongoDB Atlas with Vector Search (documents, te
 If a step fails, anything already stored for that upload is removed. `GET /api/documents` lists `ready` documents, newest first.
 
 Search uses the Atlas Vector Search index `chunks_embedding` on `chunks.embedding` (cosine), with `documentId` as a filter field.
+
+
+---
+- let's integrate openai. user can ask questions about the uploaded docs. no answer is better than wrong answer so the ai should read upon the embeddings and answer basically we'll use RAG in a good way.
+- Remove the pin icon from the message placeholder make it an @ from there user can select a single or file to give better presice context

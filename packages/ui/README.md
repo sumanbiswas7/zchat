@@ -44,5 +44,6 @@ All tokens live in [src/styles.css](src/styles.css). Use these instead of raw Ta
 - `Button`: `variant` = `primary` | `secondary` | `ghost` | `danger`; `size` = `sm` | `md` | `lg` | `icon` (40px) | `icon-sm` (32px). Icon-only buttons need an `aria-label`.
 - `Input`, `Textarea`, `Label`: set `aria-invalid` on a field to show the error style.
 - `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`.
+- `Dialog`: a modal on the native `<dialog>`. Props: `open`, `onClose`, `title`, optional `description`, `footer` and `size` (`md` 512px default, `lg` 672px). Closes on Escape, backdrop click and its close button; the body scrolls when tall. Client-only.
 
 `className` is appended to the component's classes. It does not remove conflicting ones, so use it for layout (margin, width) rather than to restyle a component.

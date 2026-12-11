@@ -40,3 +40,31 @@ export async function uploadDocument(file: File): Promise<DocumentSummary> {
   const data: { document: DocumentSummary } = await response.json();
   return data.document;
 }
+
+/** Browser only: renames a document. */
+export async function renameDocument(id: string, title: string): Promise<DocumentSummary> {
+  const response = await fetch(`/api/documents/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title }),
+  });
+  if (!response.ok) throw new Error(await readError(response, "Couldn't rename the document."));
+  const data: { document: DocumentSummary } = await response.json();
+  return data.document;
+}
+
+/** Browser only: swaps a document's PDF for a new one. Its text and embeddings are rebuilt. */
+export async function replaceDocumentFile(id: string, file: File): Promise<DocumentSummary> {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await fetch(`/api/documents/${id}/file`, { method: "PUT", body: form });
+  if (!response.ok) throw new Error(await readError(response, `Couldn't replace the file with ${file.name}.`));
+  const data: { document: DocumentSummary } = await response.json();
+  return data.document;
+}
+
+/** Browser only: deletes a document with its embeddings and stored file. */
+export async function deleteDocument(id: string): Promise<void> {
+  const response = await fetch(`/api/documents/${id}`, { method: "DELETE" });
+  if (!response.ok) throw new Error(await readError(response, "Couldn't delete the document."));
+}
