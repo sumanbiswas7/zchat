@@ -233,7 +233,7 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
             if (message.role === "user") {
               return (
                 <div key={message.id} className="flex max-w-[85%] flex-col items-end gap-1 self-end">
-                  <p className="rounded-xl bg-muted px-4 py-2.5 text-sm whitespace-pre-wrap">{message.text}</p>
+                  <p className="rounded-xl bg-accent px-4 py-2.5 text-sm text-accent-foreground shadow-raised-subtle whitespace-pre-wrap">{message.text}</p>
                   {message.scope.length > 0 && (
                     <p className="text-xs text-subtle-foreground">Asked about: {message.scope.join(", ")}</p>
                   )}
