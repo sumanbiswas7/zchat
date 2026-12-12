@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, cn } from "@zchat/ui";
-import { signOut, uploadDocument, type DocumentSummary } from "./api";
+import { ACCEPTED_FILE_TYPES, signOut, uploadDocument, type DocumentSummary } from "./api";
 import { ChatPanel } from "./chat-panel";
 import { DocLibrary } from "./doc-library";
 import { FileManager } from "./file-manager";
@@ -76,7 +76,7 @@ export function ChatScreen({ docs, documents, userEmail, loadError }: ChatScreen
       <input
         ref={fileInputRef}
         type="file"
-        accept="application/pdf"
+        accept={ACCEPTED_FILE_TYPES}
         multiple
         hidden
         onChange={(event) => {

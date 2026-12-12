@@ -1,11 +1,12 @@
 import { requireEnv } from "../env.js";
 import { readFieldsBefore, readPartialString } from "./partial-json.js";
+import type { DocumentKind } from "./mongo.js";
 
 // Replies come from OpenAI's Chat Completions API, called over plain HTTP (no SDK needed).
 // Docs: https://platform.openai.com/docs/api-reference/chat/create
 
 /** Override with OPENAI_MODEL in .env. */
-const DEFAULT_MODEL = "gpt-5-mini";
+export const DEFAULT_MODEL = "gpt-5-mini";
 
 /** OpenAI refused the request because of its rate limit or quota. */
 export class AnswerRateLimitError extends Error {}
@@ -16,6 +17,8 @@ export type SourceExcerpt = {
   number: number;
   documentId: string;
   documentTitle: string;
+  /** "image" for a photo or screenshot (always page 1). */
+  documentKind: DocumentKind;
   page: number;
   text: string;
 };
@@ -40,7 +43,7 @@ export type Triage =
   /** Needs the documents: `searchQuery` is the message rewritten to stand on its own. */
   | { needsDocuments: true; searchQuery: string };
 
-const TRIAGE_PROMPT = `You are Z-Chat, a personal assistant. The user has uploaded PDFs about their own life: their contacts (names, phone numbers, cities, emails), their routines (daily or weekly schedules, habits, workouts, diets) and documents about themselves (CV, profile, notes, certificates and the like). You help them look things up in it.
+const TRIAGE_PROMPT = `You are Z-Chat, a personal assistant. The user has uploaded PDFs, photos and screenshots about their own life: their contacts (names, phone numbers, cities, emails), their routines (daily or weekly schedules, habits, workouts, diets) and documents about themselves (CV, profile, notes, certificates and the like). Photos and screenshots (chats, contact cards, timetables, receipts, notes) have been read into text. You help them look things up in it.
 
 The user is the person their documents are about. "I", "me", "my" in their messages mean that person.
 
@@ -53,8 +56,8 @@ Set "needsDocuments" to false ONLY for:
 Then write a short, friendly "reply" and leave "searchQuery" empty.
 
 What the app can do (describe ONLY these; never invent features, buttons or abilities):
-- Upload PDFs with the "Upload" button in the top bar (several at once is fine): contact lists, routines, a CV or anything else about them. Scanned PDFs (pictures of text) aren't supported. Max 10 MB each.
-- The "Files" button in the top bar lists the documents, and can rename them, replace a document's PDF, or delete them.
+- Upload files with the "Upload" button in the top bar (several at once is fine): PDFs (contact lists, routines, a CV or anything else about them) and photos or screenshots (PNG, JPEG or WebP), whose text and contents are read automatically. Scanned PDFs (pictures of text inside a PDF) aren't supported: upload those pages as photos instead. Max 10 MB each.
+- The "Files" button in the top bar lists the files, and can rename them, replace a file with a new one, or delete them.
 - Ask questions about themselves, their contacts or their routines in the message box. Answers come only from their documents and show the pages they came from. If the documents don't have the answer, you say so.
 - Type @ in the message box (or press the @ button) to pick one or more files, so questions only search those.
 If you don't know how the app does something, say so.
@@ -83,10 +86,10 @@ const TRIAGE_SCHEMA = {
   },
 };
 
-const SYSTEM_PROMPT = `You are Z-Chat, a personal assistant. You answer the user's questions about themselves, their contacts and their routines, using ONLY the numbered excerpts from their own documents provided with each question.
+const SYSTEM_PROMPT = `You are Z-Chat, a personal assistant. You answer the user's questions about themselves, their contacts and their routines, using ONLY the numbered excerpts from their own documents provided with each question. Some excerpts are text read from their photos and screenshots; treat them like any other document.
 
 Who is who:
-- The user is the person their documents are about (their CV, profile, notes, routines). "I", "me", "my" in their question mean that person. Talk to them as "you": "You've worked with React at…", not "Suman has worked with React at…".
+- The user is the person their documents are about (their CV, profile, notes, routines). In a screenshot of a chat, the user is usually the one who took it. "I", "me", "my" in their question mean that person. Talk to them as "you": "You've worked with React at…", not "Suman has worked with React at…".
 - People in contact lists are the user's contacts, not the user.
 - If you can't tell whether an excerpt is about the user or about someone else, say whose it is rather than assuming it's them.
 
@@ -134,7 +137,10 @@ const ANSWER_SCHEMA = {
 
 function formatExcerpts(excerpts: SourceExcerpt[]): string {
   return excerpts
-    .map((excerpt) => `[${excerpt.number}] "${excerpt.documentTitle}", page ${excerpt.page}\n${excerpt.text}`)
+    .map((excerpt) => {
+      const where = excerpt.documentKind === "image" ? "photo/screenshot" : `page ${excerpt.page}`;
+      return `[${excerpt.number}] "${excerpt.documentTitle}", ${where}\n${excerpt.text}`;
+    })
     .join("\n\n");
 }
 

@@ -7,8 +7,8 @@
 
 Turborepo, TS, NextJS, Tailwind, ExpressJS, pnpm
 
-Storage: AWS S3 (original PDFs), MongoDB Atlas with Vector Search (documents, text chunks and embeddings), Voyage AI `voyage-4-lite` (embeddings).
-AI: OpenAI (answers).
+Storage: AWS S3 (original PDFs and photos), MongoDB Atlas with Vector Search (documents, text chunks and embeddings), Voyage AI `voyage-4-lite` (embeddings).
+AI: OpenAI (answers, and reading photos into text).
 
 ### Run locally
 
@@ -21,11 +21,12 @@ AI: OpenAI (answers).
 
 ### How an upload works
 
-`POST /api/documents` with a PDF (max 10 MB):
+`POST /api/documents` with a PDF, or a photo or screenshot as PNG, JPEG or WebP (max 10 MB):
 
 1. Reads the text page by page and splits it into ~1,000-character chunks (chunks never cross pages, so answers can cite a page).
+   A photo is read by OpenAI's vision input (same model as the answers): every piece of text in it, copied exactly, plus a short description of what it shows. That text is one "page" and is chunked the same way.
 2. Embeds the chunks with Voyage AI (1,024 numbers per chunk).
-3. Saves the original file to S3 at `documents/<id>.pdf`.
+3. Saves the original file to S3 at `documents/<id>.pdf` (or `.png`, `.jpg`, `.webp`).
 4. Adds a `documents` record marked `processing`, stores the chunks in `chunks`, then marks the document `ready`.
 
 If a step fails, anything already stored for that upload is removed. `GET /api/documents` lists `ready` documents, newest first.

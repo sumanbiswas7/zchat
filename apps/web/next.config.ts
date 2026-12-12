@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // @zchat/ui ships TypeScript source, so Next compiles it.
   transpilePackages: ["@zchat/ui"],
   experimental: {
-    // PDF uploads go through the /api proxy. The API accepts files up to 10 MB;
+    // Uploads (PDFs and photos) go through the /api proxy. The API accepts files up to 10 MB;
     // this leaves room for the upload form's own overhead.
     proxyClientMaxBodySize: "12mb",
   },

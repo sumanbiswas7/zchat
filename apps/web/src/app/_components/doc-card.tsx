@@ -1,4 +1,5 @@
 import { cn } from "@zchat/ui";
+import { documentFileUrl } from "./api";
 import { DocPreview } from "./doc-preview";
 import { kindLabels, type DocDepth, type DocPlacement, type LibraryDoc } from "./library";
 
@@ -56,7 +57,7 @@ type DocCardProps = {
   onActiveChange: (id: string | null) => void;
 };
 
-/** An uploaded document. Longer documents show extra sheets behind them. */
+/** An uploaded document. Longer documents show extra sheets behind them; photos show the photo itself. */
 export function DocCard({ doc, isActive, onActiveChange }: DocCardProps) {
   const sheetCount = doc.pages > 20 ? 2 : doc.pages > 5 ? 1 : 0;
 
@@ -71,11 +72,25 @@ export function DocCard({ doc, isActive, onActiveChange }: DocCardProps) {
       <article className="relative flex aspect-[3/4] w-40 flex-col gap-3 rounded-lg border border-border bg-background p-3 shadow-floating">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-medium tracking-wider text-subtle-foreground uppercase">{doc.dateLabel}</span>
-          <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-foreground">PDF</span>
+          <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-foreground">
+            {doc.fileKind === "image" ? "Photo" : "PDF"}
+          </span>
         </div>
         <h3 className="text-[13px] leading-snug font-semibold text-foreground">{doc.title}</h3>
-        <DocPreview kind={doc.kind} />
-        <span className="text-[11px] text-muted-foreground">{doc.pages} pages</span>
+        {doc.fileKind === "image" ? (
+          // A plain <img>: the photo comes from our own API with the session cookie, so Next's image optimiser can't fetch it.
+          <img
+            src={documentFileUrl(doc.id)}
+            alt=""
+            loading="lazy"
+            className="min-h-0 flex-1 rounded-sm border border-border bg-surface object-cover"
+          />
+        ) : (
+          <>
+            <DocPreview kind={doc.kind} />
+            <span className="text-[11px] text-muted-foreground">{doc.pages} pages</span>
+          </>
+        )}
       </article>
     </FloatingSlot>
   );

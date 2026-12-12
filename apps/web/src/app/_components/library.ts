@@ -22,6 +22,8 @@ export type DocPlacement = {
 /** An uploaded document, placed on screen. */
 export type LibraryDoc = DocPlacement & {
   title: string;
+  /** "image" cards show the photo itself instead of a made-up page. */
+  fileKind: "pdf" | "image";
   pages: number;
   /** Upload date, ready to show, e.g. "11 Dec". */
   dateLabel: string;

@@ -2,7 +2,7 @@
 
 import { cn } from "@zchat/ui";
 import type { DocumentSummary } from "./api";
-import { CheckIcon, FileIcon } from "./icons";
+import { CheckIcon, FileIcon, ImageIcon } from "./icons";
 import { panelClasses } from "./panel";
 
 type DocPickerProps = {
@@ -45,10 +45,14 @@ export function DocPicker({ documents, selectedIds, activeIndex, onToggle }: Doc
                   index === activeIndex ? "bg-muted" : "hover:bg-muted",
                 )}
               >
-                <FileIcon className="size-4 shrink-0 text-muted-foreground" />
+                {doc.kind === "image" ? (
+                  <ImageIcon className="size-4 shrink-0 text-muted-foreground" />
+                ) : (
+                  <FileIcon className="size-4 shrink-0 text-muted-foreground" />
+                )}
                 <span className="min-w-0 flex-1 truncate">{doc.title}</span>
                 <span className="shrink-0 text-xs text-subtle-foreground">
-                  {doc.pages} {doc.pages === 1 ? "page" : "pages"}
+                  {doc.kind === "image" ? "Photo" : `${doc.pages} ${doc.pages === 1 ? "page" : "pages"}`}
                 </span>
                 <CheckIcon className={cn("size-4 shrink-0", isSelected ? "text-foreground" : "invisible")} />
               </li>

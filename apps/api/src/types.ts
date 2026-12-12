@@ -1,8 +1,10 @@
-/** An uploaded PDF, as returned by the API. */
+/** An uploaded file (a PDF or a photo), as returned by the API. */
 export type DocumentSummary = {
   id: string;
   title: string;
   fileName: string;
+  /** "image" for a photo or screenshot. Photos always have 1 page. */
+  kind: "pdf" | "image";
   pages: number;
   chunkCount: number;
   /** ISO date string. */
@@ -13,6 +15,8 @@ export type DocumentSummary = {
 export type ChatSource = {
   documentId: string;
   title: string;
+  /** "image" for a photo or screenshot: there's no page to point to. */
+  kind: "pdf" | "image";
   page: number;
   /** The cited passages from that page, as stored (in the order the answer cites them). */
   passages: string[];

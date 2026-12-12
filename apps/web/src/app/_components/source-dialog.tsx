@@ -18,7 +18,7 @@ function escapeRegExp(text: string): string {
 
 /**
  * The passage with every highlight wrapped in <mark>. Case and spacing (spaces, line breaks) don't
- * have to match exactly, since the PDF's text often breaks lines where the quote doesn't.
+ * have to match exactly, since a document's text often breaks lines where the quote doesn't.
  */
 function highlight(passage: string, highlights: string[]): ReactNode[] {
   const patterns = highlights
@@ -39,32 +39,48 @@ function highlight(passage: string, highlights: string[]): ReactNode[] {
   );
 }
 
-/** The passages an answer used from one page, with the words it used highlighted and a link to that page of the PDF. */
+/**
+ * The passages an answer used from one page, with the words it used highlighted and a link to that page of the PDF.
+ * For a photo: the text read from it, the photo itself and a link to open it full size.
+ */
 export function SourceDialog({ source, onClose }: SourceDialogProps) {
+  const isImage = source?.kind === "image";
   return (
     <Dialog
       open={source !== null}
       onClose={onClose}
       size="lg"
-      title={source ? `${source.title} · p. ${source.page}` : ""}
-      description="The text from this page that the answer is based on. The highlighted words are the ones it used."
+      title={source ? (isImage ? source.title : `${source.title} · p. ${source.page}`) : ""}
+      description={
+        isImage
+          ? "The text read from this photo that the answer is based on. The highlighted words are the ones it used."
+          : "The text from this page that the answer is based on. The highlighted words are the ones it used."
+      }
       footer={
         source && (
           <a
             // "#page=" makes the browser's PDF viewer open at that page.
-            href={`${documentFileUrl(source.documentId)}#page=${source.page}`}
+            href={isImage ? documentFileUrl(source.documentId) : `${documentFileUrl(source.documentId)}#page=${source.page}`}
             target="_blank"
             rel="noreferrer"
             className={buttonClasses({ variant: "secondary", size: "sm" })}
           >
             <ExternalLinkIcon />
-            Open PDF at page {source.page}
+            {isImage ? "Open photo" : `Open PDF at page ${source.page}`}
           </a>
         )
       }
     >
       {source && (
         <div className="flex flex-col gap-3">
+          {isImage && (
+            // A plain <img>: the photo comes from our own API with the session cookie.
+            <img
+              src={documentFileUrl(source.documentId)}
+              alt={source.title}
+              className="max-h-64 w-full rounded-md border border-border bg-surface object-contain"
+            />
+          )}
           {source.passages.map((passage, index) => (
             <blockquote
               key={index}

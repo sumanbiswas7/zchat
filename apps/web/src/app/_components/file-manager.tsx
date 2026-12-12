@@ -3,12 +3,20 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, buttonClasses, cn, Dialog, Input } from "@zchat/ui";
-import { deleteDocument, documentFileUrl, renameDocument, replaceDocumentFile, type DocumentSummary } from "./api";
+import {
+  ACCEPTED_FILE_TYPES,
+  deleteDocument,
+  documentFileUrl,
+  renameDocument,
+  replaceDocumentFile,
+  type DocumentSummary,
+} from "./api";
 import {
   CalendarIcon,
   ChunksIcon,
   ExternalLinkIcon,
   FileIcon,
+  ImageIcon,
   PagesIcon,
   PencilIcon,
   PlusIcon,
@@ -113,7 +121,7 @@ export function FileManager({ open, onClose, documents, onUpload, isUploading }:
       onClose={onClose}
       size="lg"
       title="Files"
-      description="Every PDF your chat can search. Rename, replace or delete them here. Deleting a file also removes its embeddings."
+      description="Every PDF and photo your chat can search. Rename, replace or delete them here. Deleting a file also removes its embeddings."
       footer={
         <>
           <span className="flex-1 text-xs text-muted-foreground">
@@ -121,7 +129,7 @@ export function FileManager({ open, onClose, documents, onUpload, isUploading }:
           </span>
           <Button size="sm" onClick={onUpload} disabled={isUploading}>
             {isUploading ? <SpinnerIcon className="animate-spin" /> : <PlusIcon />}
-            {isUploading ? "Uploading…" : "Upload PDFs"}
+            {isUploading ? "Uploading…" : "Upload files"}
           </Button>
         </>
       }
@@ -129,7 +137,7 @@ export function FileManager({ open, onClose, documents, onUpload, isUploading }:
       <input
         ref={replaceInputRef}
         type="file"
-        accept="application/pdf"
+        accept={ACCEPTED_FILE_TYPES}
         hidden
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -160,7 +168,7 @@ export function FileManager({ open, onClose, documents, onUpload, isUploading }:
           </span>
           <div className="flex flex-col gap-1">
             <p className="text-sm font-medium text-foreground">No files yet</p>
-            <p className="text-xs text-muted-foreground">Upload a PDF and it shows up here once it's indexed.</p>
+            <p className="text-xs text-muted-foreground">Upload a PDF or a photo and it shows up here once it's indexed.</p>
           </div>
         </div>
       ) : (
@@ -179,11 +187,21 @@ export function FileManager({ open, onClose, documents, onUpload, isUploading }:
                 )}
               >
                 <div className="flex items-start gap-3">
-                  {/* PDF badge */}
-                  <span className="flex size-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border border-border bg-surface text-muted-foreground">
-                    <FileIcon className="size-4" />
-                    <span className="text-[9px] leading-none font-semibold tracking-wide">PDF</span>
-                  </span>
+                  {/* Photo thumbnail, or a PDF badge */}
+                  {doc.kind === "image" ? (
+                    // A plain <img>: the photo comes from our own API with the session cookie.
+                    <img
+                      src={documentFileUrl(doc.id)}
+                      alt=""
+                      loading="lazy"
+                      className="size-10 shrink-0 rounded-md border border-border bg-surface object-cover"
+                    />
+                  ) : (
+                    <span className="flex size-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border border-border bg-surface text-muted-foreground">
+                      <FileIcon className="size-4" />
+                      <span className="text-[9px] leading-none font-semibold tracking-wide">PDF</span>
+                    </span>
+                  )}
 
                   {/* Title, file name and details, or the rename field. */}
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -224,7 +242,11 @@ export function FileManager({ open, onClose, documents, onUpload, isUploading }:
                       {doc.fileName}
                     </span>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                      <Meta icon={<PagesIcon className="size-3.5" />}>{plural(doc.pages, "page")}</Meta>
+                      {doc.kind === "image" ? (
+                        <Meta icon={<ImageIcon className="size-3.5" />}>Photo</Meta>
+                      ) : (
+                        <Meta icon={<PagesIcon className="size-3.5" />}>{plural(doc.pages, "page")}</Meta>
+                      )}
                       <Meta icon={<ChunksIcon className="size-3.5" />}>{plural(doc.chunkCount, "chunk")}</Meta>
                       <Meta icon={<CalendarIcon className="size-3.5" />}>{formatDate(doc.uploadedAt)}</Meta>
                     </div>

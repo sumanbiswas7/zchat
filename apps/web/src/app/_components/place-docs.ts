@@ -31,6 +31,7 @@ export function placeDocs(documents: DocumentSummary[]): LibraryDoc[] {
         id: doc.id,
         links,
         title: doc.title,
+        fileKind: doc.kind,
         pages: doc.pages,
         dateLabel: new Date(doc.uploadedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
       },

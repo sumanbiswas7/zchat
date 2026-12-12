@@ -1,11 +1,13 @@
 // Talking to the Express API from the browser, through Next's /api proxy (which carries the session cookie).
 // Server components use server-api.ts instead.
 
-/** An uploaded PDF. Mirrors DocumentSummary in apps/api/src/types.ts. */
+/** An uploaded file (a PDF or a photo). Mirrors DocumentSummary in apps/api/src/types.ts. */
 export type DocumentSummary = {
   id: string;
   title: string;
   fileName: string;
+  /** "image" for a photo or screenshot. Photos always have 1 page. */
+  kind: "pdf" | "image";
   pages: number;
   chunkCount: number;
   /** ISO date string. */
@@ -69,12 +71,15 @@ export async function signOut(): Promise<void> {
   if (!response.ok) throw new Error(await readError(response, "Couldn't sign out. Try again."));
 }
 
-/** Browser link to a document's original PDF (opens in the browser's PDF viewer). */
+/** The file types the upload pickers accept: PDFs, and photos the API can read (no iPhone HEIC). */
+export const ACCEPTED_FILE_TYPES = "application/pdf,image/png,image/jpeg,image/webp";
+
+/** Browser link to a document's original file: a PDF (opens in the browser's PDF viewer) or a photo. */
 export function documentFileUrl(id: string): string {
   return `/api/documents/${id}/file`;
 }
 
-/** Browser only: uploads one PDF. Resolves when it's stored and searchable. */
+/** Browser only: uploads one PDF or photo. Resolves when it's read, stored and searchable. */
 export async function uploadDocument(file: File): Promise<DocumentSummary> {
   const form = new FormData();
   form.append("file", file);
@@ -96,7 +101,7 @@ export async function renameDocument(id: string, title: string): Promise<Documen
   return data.document;
 }
 
-/** Browser only: swaps a document's PDF for a new one. Its text and embeddings are rebuilt. */
+/** Browser only: swaps a document's file for a new PDF or photo. Its text and embeddings are rebuilt. */
 export async function replaceDocumentFile(id: string, file: File): Promise<DocumentSummary> {
   const form = new FormData();
   form.append("file", file);
@@ -116,6 +121,8 @@ export async function deleteDocument(id: string): Promise<void> {
 export type ChatSource = {
   documentId: string;
   title: string;
+  /** "image" for a photo or screenshot: there's no page to point to. */
+  kind: "pdf" | "image";
   page: number;
   /** The cited passages from that page. */
   passages: string[];

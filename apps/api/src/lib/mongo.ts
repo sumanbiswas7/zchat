@@ -9,7 +9,10 @@ export const db = client.db(process.env.MONGODB_DATABASE ?? "zchat");
 
 export type DocumentStatus = "processing" | "ready";
 
-/** One per uploaded PDF. */
+/** "pdf" for a PDF, "image" for a photo or screenshot (whose text was read by the AI). */
+export type DocumentKind = "pdf" | "image";
+
+/** One per uploaded file (a PDF or a photo). */
 export type DocumentRecord = {
   /** Also used in the S3 key and in each chunk's `documentId`. */
   _id: string;
@@ -17,8 +20,12 @@ export type DocumentRecord = {
   userId: string;
   title: string;
   fileName: string;
-  /** Where the original PDF is in S3. */
+  /** Where the original file is in S3. */
   fileKey: string;
+  /** Missing on documents uploaded before photos were supported: those are PDFs. */
+  kind?: DocumentKind;
+  /** The file's type, e.g. "image/png". Missing on older documents: those are "application/pdf". */
+  mimeType?: string;
   pages: number;
   chunkCount: number;
   /** "processing" while chunks are being stored, "ready" once the document is searchable. */

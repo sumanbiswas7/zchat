@@ -106,16 +106,17 @@ async function replyTo(
   // Titles for the documents those chunks belong to. Only "ready" documents count.
   const chunkDocumentIds = [...new Set(chunks.map((chunk) => chunk.documentId))];
   const documents = await documentsCollection
-    .find({ _id: { $in: chunkDocumentIds }, userId, status: "ready" }, { projection: { title: 1 } })
+    .find({ _id: { $in: chunkDocumentIds }, userId, status: "ready" }, { projection: { title: 1, kind: 1 } })
     .toArray();
-  const titles = new Map(documents.map((doc) => [doc._id, doc.title]));
+  const documentsById = new Map(documents.map((doc) => [doc._id, doc]));
 
   const excerpts: SourceExcerpt[] = chunks
-    .filter((chunk) => titles.has(chunk.documentId))
+    .filter((chunk) => documentsById.has(chunk.documentId))
     .map((chunk, index) => ({
       number: index + 1,
       documentId: chunk.documentId,
-      documentTitle: titles.get(chunk.documentId) ?? "",
+      documentTitle: documentsById.get(chunk.documentId)?.title ?? "",
+      documentKind: documentsById.get(chunk.documentId)?.kind ?? "pdf",
       page: chunk.page,
       text: chunk.content,
     }));
@@ -164,6 +165,7 @@ function citedSources(sourceNumbers: number[], quotes: string[], excerpts: Sourc
       sources.push({
         documentId: excerpt.documentId,
         title: excerpt.documentTitle,
+        kind: excerpt.documentKind,
         page: excerpt.page,
         passages: [excerpt.text],
         highlights: [],

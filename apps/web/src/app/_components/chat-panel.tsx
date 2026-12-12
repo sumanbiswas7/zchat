@@ -5,7 +5,7 @@ import { Button, cn, TypingDots } from "@zchat/ui";
 import { askQuestion, type ChatSource, type ChatStep, type ChatTurn, type DocumentSummary } from "./api";
 import { ChatSteps } from "./chat-steps";
 import { DOC_PICKER_ID, DocPicker } from "./doc-picker";
-import { ArrowUpIcon, AtIcon, FileIcon, PlusIcon, XIcon } from "./icons";
+import { ArrowUpIcon, AtIcon, FileIcon, ImageIcon, PlusIcon, XIcon } from "./icons";
 import { panelClasses } from "./panel";
 import { SourceDialog } from "./source-dialog";
 
@@ -207,27 +207,27 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
           <div className="flex flex-col gap-3">
             <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Start your library.</h1>
             <p className="text-balance text-muted-foreground">
-              Upload PDFs (policies, manuals, reports, contacts) and ask anything about them. Every answer shows the
-              pages it came from.
+              Upload PDFs, photos and screenshots (contacts, routines, notes, anything about you) and ask anything about
+              them. Every answer shows where it came from.
             </p>
           </div>
           <Button size="lg" onClick={onUpload} disabled={isUploading}>
             <PlusIcon />
-            Upload PDFs
+            Upload files
           </Button>
         </div>
       ) : isEmpty ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Ask your library anything.</h1>
           <p className="text-muted-foreground">
-            {docCount} documents in your library. Answers come with the pages they came from.
+            {docCount} documents in your library. Answers show where they came from.
           </p>
         </div>
       ) : (
         // Starts below the floating top bar; messages fade out as they scroll under it and above the message box.
         <div
           ref={listRef}
-          className="-mx-4 flex flex-1 flex-col gap-6 overflow-y-auto px-4 pt-28 pb-6 mask-[linear-gradient(to_bottom,transparent_4.5rem,black_7rem,black_calc(100%-1.5rem),transparent)]"
+          className="-mx-4 flex flex-1 flex-col gap-6 overflow-y-auto [scrollbar-width:none] px-4 [&::-webkit-scrollbar]:hidden pt-28 pb-6 mask-[linear-gradient(to_bottom,transparent_4.5rem,black_7rem,black_calc(100%-1.5rem),transparent)]"
         >
           {messages.map((message) => {
             if (message.role === "user") {
@@ -268,8 +268,12 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
                           title="Show the passages this answer used"
                           className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-background px-2 py-1 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none"
                         >
-                          <FileIcon className="size-3.5" />
-                          {source.title} · p. {source.page}
+                          {source.kind === "image" ? (
+                            <ImageIcon className="size-3.5" />
+                          ) : (
+                            <FileIcon className="size-3.5" />
+                          )}
+                          {source.kind === "image" ? source.title : `${source.title} · p. ${source.page}`}
                         </button>
                       </li>
                     ))}
@@ -349,7 +353,7 @@ export function ChatPanel({ documents, onUpload, isUploading }: ChatPanelProps) 
           aria-activedescendant={
             isPickerOpen && pickerDocs[activeIndex] ? `${DOC_PICKER_ID}-${pickerDocs[activeIndex].id}` : undefined
           }
-          placeholder={hasDocs ? "Ask about your documents… type @ to pick files" : "Upload a PDF to start asking…"}
+          placeholder={hasDocs ? "Ask about your documents… type @ to pick files" : "Upload a PDF or photo to start asking…"}
           className="field-sizing-content max-h-40 min-h-10 w-full resize-none bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-subtle-foreground focus:outline-none disabled:cursor-not-allowed"
         />
         <div className="flex items-center justify-between">

@@ -61,6 +61,17 @@ export function FileIcon({ className }: { className?: string }) {
   );
 }
 
+/** A picture: a frame with a sun and a hill. For photos and screenshots. */
+export function ImageIcon({ className }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-5-5L5 21" />
+    </svg>
+  );
+}
+
 export function SpinnerIcon({ className }: { className?: string }) {
   return (
     <svg {...common} className={className}>
